@@ -30,7 +30,14 @@ export function HandbookScreen() {
 
   const openChapter = (id: ChapterId | null) => {
     setOpenId(id);
-    if (id !== null) update({ ...progress, lastChapter: id });
+    if (id !== null) {
+      const opened = progress.opened ?? [];
+      update({
+        ...progress,
+        lastChapter: id,
+        opened: opened.includes(id) ? opened : [...opened, id],
+      });
+    }
   };
 
   const markSolved = (id: string) => {

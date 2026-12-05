@@ -17,8 +17,9 @@ const LINK_ROW =
   'inline-flex min-h-[44px] items-center gap-1 px-1 type-footnote font-medium text-accent';
 
 /**
- * Home's skill picker: one tap on a tile starts a timer for that skill (no trip to another tab).
- * Skills made from a module also get a quick "Open" link to that module's screen.
+ * Home's skill picker. A skill that belongs to a module opens that module's practice directly:
+ * its time is counted automatically, so there is nothing to start or stop. A custom skill (no
+ * module, for example piano) still starts a timer with one tap.
  */
 export function SkillGrid({ skills, minutesBySkill }: SkillGridProps) {
   return (
@@ -29,7 +30,7 @@ export function SkillGrid({ skills, minutesBySkill }: SkillGridProps) {
         return (
           <li key={skill.id} className={TILE}>
             <Link
-              to={`/practice/session?skill=${skill.id}&autostart=1`}
+              to={moduleRoute ?? `/practice/session?skill=${skill.id}&autostart=1`}
               className="flex min-w-0 flex-1 flex-col rounded-xl active:opacity-70"
             >
               <span className="min-w-0 break-words type-headline">{skill.name}</span>
@@ -50,12 +51,12 @@ export function SkillGrid({ skills, minutesBySkill }: SkillGridProps) {
                 </span>
               ) : null}
               <span className="mt-auto inline-flex items-center gap-1 pt-2 type-subhead font-medium text-accent">
-                <Icon name="clock" size={16} />
-                {t('Start timer')}
+                <Icon name={moduleRoute ? 'chevronRight' : 'clock'} size={16} />
+                {moduleRoute ? t('Practise') : t('Start timer')}
               </span>
             </Link>
-            <Link to={moduleRoute ?? `/skills/${skill.id}`} className={LINK_ROW}>
-              {moduleRoute ? t('Open module') : t('Details')}
+            <Link to={`/skills/${skill.id}`} className={LINK_ROW}>
+              {t('Details')}
             </Link>
           </li>
         );

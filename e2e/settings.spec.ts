@@ -27,7 +27,7 @@ test('settings show offline readiness, and Repair restores deleted precache file
   await launchApp(page);
   await openSettings(page);
 
-  await expect(page.getByText('Ready offline', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Ready offline', { exact: true })).toBeVisible({ timeout: 45_000 });
 
   // Simulate iOS evicting Cache Storage while IndexedDB survives.
   await page.evaluate(async () => {
@@ -39,7 +39,7 @@ test('settings show offline readiness, and Repair restores deleted precache file
   await expect(page.locator('[data-banner="offline"]')).toBeVisible();
 
   await page.getByRole('button', { name: 'Repair' }).first().click();
-  await expect(page.getByText('Ready offline', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Ready offline', { exact: true })).toBeVisible({ timeout: 45_000 });
   await expect(page.locator('[data-banner="offline"]')).toHaveCount(0);
 });
 
@@ -120,7 +120,7 @@ test('restoring from the recovery screen after storage was wiped', async ({ page
 
   await expect(page.getByRole('heading', { name: 'Your data appears to be missing' })).toHaveCount(
     0,
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
   expect(await skillNames(page)).toEqual(['Chess', 'Go', 'Rubik']);

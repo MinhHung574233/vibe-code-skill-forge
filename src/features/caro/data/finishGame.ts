@@ -55,6 +55,7 @@ export async function finishGame(
       moves: game.moves.length,
       firstMover: draft.humanStone === 1 ? 'player' : 'computer',
       undos: draft.undos,
+      assisted: draft.assisted === true,
       startedAt: draft.startedAt,
       endedAt,
     });

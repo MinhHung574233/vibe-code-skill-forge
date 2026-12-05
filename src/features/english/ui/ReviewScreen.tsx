@@ -13,6 +13,8 @@ import { SessionCompleteSheet } from '@/features/training/ui/SessionCompleteShee
 import type { ReviewSummary } from '../data/vocabService';
 import { buildQueue, describeInterval, NEW_CARD, type Grade, type QueueItem } from '../domain/srs';
 import { WORDS } from '../domain/vocabulary';
+import { GlossLine, definitionVi, exampleVi, useGlossReady } from './gloss';
+import { speak } from './speech';
 import { NEW_WORDS_PER_DAY, useVocabService } from './useEnglish';
 
 const GRADE_BUTTONS: readonly { grade: Grade; label: string }[] = [
@@ -22,16 +24,9 @@ const GRADE_BUTTONS: readonly { grade: Grade; label: string }[] = [
   { grade: 'easy', label: 'Easy' },
 ];
 
-function speak(text: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  window.speechSynthesis.cancel();
-  window.speechSynthesis.speak(utterance);
-}
-
 /** One flashcard session: reveal, grade, repeat. Forgotten cards come back later in the session. */
 export function ReviewScreen() {
+  useGlossReady();
   const BACK = { to: '/practice/english', label: t('English') };
   const service = useVocabService();
   const navigate = useNavigate();
@@ -187,10 +182,12 @@ export function ReviewScreen() {
         {revealed ? (
           <div className="mt-4 space-y-3">
             <p className="type-body">{word.definition}</p>
+            <GlossLine text={definitionVi(word)} />
             <p className="type-body text-muted">
               <span className="font-medium text-text">{t('Example: ')}</span>
               {word.example}
             </p>
+            <GlossLine text={exampleVi(word)} />
             <p className="type-body">
               <span className="font-medium">Tiếng Việt: </span>
               {word.vi}

@@ -24,10 +24,16 @@ export function classifyReadiness(status: PrecacheStatus | null): OfflineReadine
   return { state: 'incomplete', expected: status.expected, missing: status.missing.length };
 }
 
+/** A status check is a cache lookup. */
 const REPLY_TIMEOUT_MS = 10_000;
+/** A repair downloads every file again (~1.7 MB), which can take a while on a phone connection. */
+const REPAIR_TIMEOUT_MS = 120_000;
 
 /** Sends a message to the active worker and waits for its reply on a private channel. */
-export async function askServiceWorker<T>(message: { type: string }): Promise<T | null> {
+export async function askServiceWorker<T>(
+  message: { type: string },
+  timeoutMs: number = REPLY_TIMEOUT_MS,
+): Promise<T | null> {
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
   const registration = await navigator.serviceWorker.getRegistration();
   const target = registration?.active;
@@ -35,7 +41,7 @@ export async function askServiceWorker<T>(message: { type: string }): Promise<T 
 
   return new Promise<T | null>((resolve) => {
     const channel = new MessageChannel();
-    const timer = setTimeout(() => resolve(null), REPLY_TIMEOUT_MS);
+    const timer = setTimeout(() => resolve(null), timeoutMs);
     channel.port1.onmessage = (event: MessageEvent<T>) => {
       clearTimeout(timer);
       resolve(event.data);
@@ -50,6 +56,9 @@ export function checkOfflineReadiness(): Promise<OfflineReadiness> {
 
 /** Re-downloads missing files (needs a connection), then re-checks. */
 export async function repairOfflineReadiness(): Promise<OfflineReadiness> {
-  const status = await askServiceWorker<PrecacheStatus>({ type: 'REPAIR_PRECACHE' });
+  const status = await askServiceWorker<PrecacheStatus>(
+    { type: 'REPAIR_PRECACHE' },
+    REPAIR_TIMEOUT_MS,
+  );
   return classifyReadiness(status);
 }

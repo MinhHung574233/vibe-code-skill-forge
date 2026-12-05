@@ -36,6 +36,54 @@ const ROUTES = [
   '/practice/go',
   '/practice/go/play',
   '/practice/go/tsumego',
+  // practice modes and courses added with automatic time tracking
+  '/practice/rubik/learn',
+  '/practice/rubik/learn/rubik-symbols',
+  '/practice/rubik/lab',
+  '/practice/rubik/train',
+  '/practice/rubik/train/roadmap',
+  '/practice/rubik/train/recognise',
+  '/practice/rubik/train/recall',
+  '/practice/rubik/train/last-layer',
+  '/practice/rubik/train/cross',
+  '/practice/rubik/train/today',
+  '/practice/english/cloze',
+  '/practice/english/spelling',
+  '/practice/english/match',
+  '/practice/english/speed',
+  '/practice/english/weak',
+  '/practice/english/grammar',
+  '/practice/english/grammar/articles',
+  '/practice/english/reading',
+  '/practice/english/reading/standup-chat',
+  '/practice/english/synonyms',
+  '/practice/english/word-forms',
+  '/practice/english/collocations',
+  '/practice/english/odd-one-out',
+  '/practice/english/test',
+  '/practice/english/test/run',
+  // Career Growth and the daily thoughts
+  '/wisdom',
+  '/practice/growth',
+  '/practice/growth/path/sa-mindset',
+  '/practice/growth/lesson/sa-role',
+  '/practice/growth/path/em-lead',
+  '/practice/growth/compass',
+  '/practice/growth/glossary',
+  '/practice/growth/interview',
+  '/practice/growth/interview/sa',
+  '/practice/growth/templates',
+  '/practice/growth/templates/adr',
+  '/practice/java/practice/review',
+  '/practice/java/practice/daily',
+  '/practice/tools/practice/commands',
+  '/practice/chess/positions',
+  '/practice/chess/positions/two-rooks',
+  '/practice/caro/tactics',
+  '/practice/go/learn',
+  '/practice/go/learn/liberties',
+  '/practice/go/capture',
+  '/practice/go/count',
 ];
 
 type Scheme = 'light' | 'dark';
@@ -72,7 +120,7 @@ async function audit(page: Page, route: string, scheme: Scheme, lang: Lang) {
 
 for (const lang of ['en', 'vi'] as const) {
   test(`axe finds no WCAG A/AA violations on any screen (${lang})`, async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(420_000);
     await launchApp(page);
     await page.evaluate((l) => localStorage.setItem('sf-lang', l), lang);
     const found = new Set<string>();

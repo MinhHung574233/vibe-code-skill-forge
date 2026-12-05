@@ -2,6 +2,7 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '@/i18n/core';
 import { cn } from '@/utils/cn';
 import { OBSTACLE, type BoardSize, type Stone } from '../domain/board';
+import { markLabel, threatGlyph, type BoardMark, type BoardView } from './boardMarks';
 import { cellName, columnLetter } from './labels';
 
 interface CaroBoardProps {
@@ -17,6 +18,10 @@ interface CaroBoardProps {
   /** Clicks are ignored (computer thinking, game over). The board stays readable and focusable. */
   locked: boolean;
   onSelect: (index: number) => void;
+  /** Only this part of the board is drawn and reachable (the tactics trainer crops to the action). */
+  view?: BoardView;
+  /** Outlines drawn on cells (threats, a hint, the verdict of a tapped cell). */
+  marks?: readonly BoardMark[];
 }
 
 /** Traditional marker points ("hoshi") that help the eye find the centre. */
@@ -68,6 +73,94 @@ function StoneMark({
   );
 }
 
+/** An outline on a cell: each kind has its own shape or glyph, never colour alone. */
+function MarkShape({ mark, row, col }: { mark: BoardMark; row: number; col: number }) {
+  const cx = col + 0.5;
+  const cy = row + 0.5;
+  const square = (stroke: string, dashed: boolean, fill = 'none') => (
+    <rect
+      x={col + 0.08}
+      y={row + 0.08}
+      width={0.84}
+      height={0.84}
+      rx={0.12}
+      style={{
+        fill,
+        stroke,
+        strokeWidth: 0.08,
+        strokeDasharray: dashed ? '0.16 0.14' : undefined,
+      }}
+    />
+  );
+  const glyph = (value: string, color: string, size: number) => (
+    <text
+      x={cx}
+      y={cy}
+      textAnchor="middle"
+      dominantBaseline="central"
+      style={{ fill: color, fontSize: size, fontWeight: 700 }}
+    >
+      {value}
+    </text>
+  );
+  switch (mark.kind) {
+    case 'bad': {
+      const d = 0.24;
+      return (
+        <g>
+          {square('var(--danger)', true)}
+          <path
+            d={`M${cx - d} ${cy - d}L${cx + d} ${cy + d}M${cx + d} ${cy - d}L${cx - d} ${cy + d}`}
+            style={{
+              stroke: 'var(--danger)',
+              strokeWidth: 0.12,
+              strokeLinecap: 'round',
+              fill: 'none',
+            }}
+          />
+        </g>
+      );
+    }
+    case 'good':
+      return (
+        <g>
+          <circle
+            cx={cx}
+            cy={cy}
+            r={0.47}
+            style={{ fill: 'none', stroke: 'var(--success)', strokeWidth: 0.1 }}
+          />
+          <path
+            d={`M${cx - 0.2} ${cy}L${cx - 0.04} ${cy + 0.16}L${cx + 0.22} ${cy - 0.16}`}
+            style={{
+              stroke: 'var(--success)',
+              strokeWidth: 0.12,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+              fill: 'none',
+            }}
+          />
+        </g>
+      );
+    case 'hint':
+      return (
+        <g>
+          {square('var(--accent)', true, 'var(--accent-soft)')}
+          {glyph('?', 'var(--accent)', 0.62)}
+        </g>
+      );
+    case 'threat': {
+      const color = mark.side === 'you' ? 'var(--accent)' : 'var(--danger)';
+      return (
+        <g>
+          {square(color, mark.side === 'opponent')}
+          {glyph(threatGlyph(mark.level), color, mark.level === 'four-three' ? 0.4 : 0.5)}
+        </g>
+      );
+    }
+  }
+}
+
 function describeCell(
   size: BoardSize,
   index: number,
@@ -94,6 +187,8 @@ function describeCell(
  * On a 375 pt phone a 15x15 cell is only about 23 pt wide, below the 44 pt target. The page
  * therefore offers "confirm each move" (tap to aim, tap again or press Place stone), which
  * turns a mis-tap into a correction instead of a lost move. A 19x19 cell is about 20 pt wide.
+ * The tactics trainer crops the board (`view`) to the part where the action is, so cells are
+ * bigger there.
  *
  * Blocked squares are drawn dark and hatched and are not buttons: nobody can play there and
  * they are skipped by the arrow keys. They still have an accessible name.
@@ -107,13 +202,25 @@ export function CaroBoard({
   preview,
   locked,
   onSelect,
+  view,
+  marks = [],
 }: CaroBoardProps) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const hatchId = `caro-hatch-${useId().replace(/:/g, '')}`;
-  const [focusIndex, setFocusIndex] = useState(Math.floor((size * size) / 2));
+  const bounds: BoardView = view ?? { top: 0, left: 0, bottom: size - 1, right: size - 1 };
+  const rowCount = bounds.bottom - bounds.top + 1;
+  const colCount = bounds.right - bounds.left + 1;
+  const [focusIndex, setFocusIndex] = useState(
+    (bounds.top + Math.floor(rowCount / 2)) * size + bounds.left + Math.floor(colCount / 2),
+  );
   const onWinLine = new Set(winLine);
+  const markAt = new Map(marks.map((mark) => [mark.index, mark]));
   const first = winLine[0];
   const last = winLine[winLine.length - 1];
+
+  const inside = (r: number, c: number) =>
+    r >= bounds.top && r <= bounds.bottom && c >= bounds.left && c <= bounds.right;
+  const inView = (index: number) => inside(Math.floor(index / size), index % size);
 
   const moveFocus = (index: number) => {
     setFocusIndex(index);
@@ -135,28 +242,31 @@ export function CaroBoard({
     // Step over blocked squares; stay put when the edge is reached first.
     let nextRow = row + delta[0];
     let nextCol = col + delta[1];
-    while (
-      nextRow >= 0 &&
-      nextRow < size &&
-      nextCol >= 0 &&
-      nextCol < size &&
-      cells[nextRow * size + nextCol] === OBSTACLE
-    ) {
+    while (inside(nextRow, nextCol) && cells[nextRow * size + nextCol] === OBSTACLE) {
       nextRow += delta[0];
       nextCol += delta[1];
     }
-    if (nextRow < 0 || nextRow >= size || nextCol < 0 || nextCol >= size) return;
+    if (!inside(nextRow, nextCol)) return;
     moveFocus(nextRow * size + nextCol);
   };
 
-  const lines = Array.from({ length: size }, (_, k) => k + 0.5);
-  const total = size + MARGIN;
-  const inset = `${(MARGIN / total) * 100}%`;
+  const rowLines = Array.from({ length: rowCount }, (_, k) => bounds.top + k + 0.5);
+  const colLines = Array.from({ length: colCount }, (_, k) => bounds.left + k + 0.5);
+  const totalW = colCount + MARGIN;
+  const totalH = rowCount + MARGIN;
+  // Lines run to the real edge of the board, or just to the edge of the cropped picture.
+  const x1 = bounds.left === 0 ? 0.5 : bounds.left;
+  const x2 = bounds.right === size - 1 ? size - 0.5 : bounds.right + 1;
+  const y1 = bounds.top === 0 ? 0.5 : bounds.top;
+  const y2 = bounds.bottom === size - 1 ? size - 0.5 : bounds.bottom + 1;
 
   return (
-    <div className="relative aspect-square w-full touch-manipulation select-none">
+    <div
+      className="relative w-full touch-manipulation select-none"
+      style={{ aspectRatio: `${totalW} / ${totalH}` }}
+    >
       <svg
-        viewBox={`${-MARGIN} ${-MARGIN} ${total} ${total}`}
+        viewBox={`${bounds.left - MARGIN} ${bounds.top - MARGIN} ${totalW} ${totalH}`}
         className="absolute inset-0 size-full"
         aria-hidden="true"
         focusable="false"
@@ -180,10 +290,10 @@ export function CaroBoard({
           </pattern>
         </defs>
         <rect
-          x={-MARGIN}
-          y={-MARGIN}
-          width={total}
-          height={total}
+          x={bounds.left - MARGIN}
+          y={bounds.top - MARGIN}
+          width={totalW}
+          height={totalH}
           rx={0.35}
           style={{ fill: 'var(--accent-soft)' }}
         />
@@ -191,36 +301,42 @@ export function CaroBoard({
           style={{ fill: 'var(--text-muted)', fontSize: 0.42, textAnchor: 'middle' }}
           fontFamily="inherit"
         >
-          {lines.map((p, k) => (
-            <g key={p}>
-              <text x={p} y={-0.2}>
-                {columnLetter(k)}
-              </text>
-              <text x={-0.3} y={p + 0.15}>
-                {size - k}
-              </text>
+          {Array.from({ length: Math.max(rowCount, colCount) }, (_, k) => (
+            <g key={k}>
+              {k < colCount && (
+                <text x={bounds.left + k + 0.5} y={bounds.top - 0.2}>
+                  {columnLetter(bounds.left + k)}
+                </text>
+              )}
+              {k < rowCount && (
+                <text x={bounds.left - 0.3} y={bounds.top + k + 0.65}>
+                  {size - (bounds.top + k)}
+                </text>
+              )}
             </g>
           ))}
         </g>
         <g style={{ stroke: 'var(--text-muted)', strokeWidth: 0.04 }}>
-          {lines.map((p) => (
-            <g key={p}>
-              <line x1={0.5} x2={size - 0.5} y1={p} y2={p} />
-              <line y1={0.5} y2={size - 0.5} x1={p} x2={p} />
-            </g>
+          {rowLines.map((p) => (
+            <line key={`h-${p}`} x1={x1} x2={x2} y1={p} y2={p} />
+          ))}
+          {colLines.map((p) => (
+            <line key={`v-${p}`} y1={y1} y2={y2} x1={p} x2={p} />
           ))}
         </g>
-        {STAR_POINTS[size].map(([r, c]) => (
-          <circle
-            key={`${r}-${c}`}
-            cx={c + 0.5}
-            cy={r + 0.5}
-            r={0.1}
-            style={{ fill: 'var(--text-muted)' }}
-          />
-        ))}
+        {STAR_POINTS[size]
+          .filter(([r, c]) => inside(r, c))
+          .map(([r, c]) => (
+            <circle
+              key={`${r}-${c}`}
+              cx={c + 0.5}
+              cy={r + 0.5}
+              r={0.1}
+              style={{ fill: 'var(--text-muted)' }}
+            />
+          ))}
         {Array.from(cells, (stone, index) =>
-          stone !== OBSTACLE ? null : (
+          stone !== OBSTACLE || !inView(index) ? null : (
             <rect
               key={`blocked-${index}`}
               x={(index % size) + 0.06}
@@ -233,7 +349,7 @@ export function CaroBoard({
           ),
         )}
         {Array.from(cells, (stone, index) =>
-          stone === 0 || stone === OBSTACLE ? null : (
+          stone === 0 || stone === OBSTACLE || !inView(index) ? null : (
             <StoneMark
               key={index}
               stone={stone === 1 ? 1 : 2}
@@ -242,6 +358,16 @@ export function CaroBoard({
             />
           ),
         )}
+        {marks
+          .filter((mark) => inView(mark.index))
+          .map((mark) => (
+            <MarkShape
+              key={`${mark.kind}-${mark.index}`}
+              mark={mark}
+              row={Math.floor(mark.index / size)}
+              col={mark.index % size}
+            />
+          ))}
         {preview !== null && (
           <StoneMark
             ghost
@@ -298,34 +424,36 @@ export function CaroBoard({
       <div
         role="grid"
         aria-label={t('Caro board, {size} by {size}', { size })}
-        aria-rowcount={size}
-        aria-colcount={size}
+        aria-rowcount={rowCount}
+        aria-colcount={colCount}
         className="absolute grid"
         style={{
-          inset: `${inset} 0 0 ${inset}`,
-          gridTemplateColumns: `repeat(${size}, 1fr)`,
-          gridTemplateRows: `repeat(${size}, 1fr)`,
+          inset: `${(MARGIN / totalH) * 100}% 0 0 ${(MARGIN / totalW) * 100}%`,
+          gridTemplateColumns: `repeat(${colCount}, 1fr)`,
+          gridTemplateRows: `repeat(${rowCount}, 1fr)`,
         }}
       >
-        {Array.from({ length: size }, (_, row) => (
-          <div key={row} role="row" className="contents">
-            {Array.from({ length: size }, (_, col) => {
-              const index = row * size + col;
+        {Array.from({ length: rowCount }, (_, r) => (
+          <div key={r} role="row" className="contents">
+            {Array.from({ length: colCount }, (_, c) => {
+              const index = (bounds.top + r) * size + bounds.left + c;
               const extra: string[] = [];
               if (index === lastMove) extra.push(t('last move'));
               if (onWinLine.has(index)) extra.push(t('winning line'));
               if (index === preview) extra.push(t('selected'));
+              const mark = markAt.get(index);
+              if (mark) extra.push(markLabel(mark));
               if (cells[index] === OBSTACLE) {
                 return (
                   <div
-                    key={col}
+                    key={c}
                     role="gridcell"
                     aria-label={describeCell(size, index, OBSTACLE, humanStone, [])}
                   />
                 );
               }
               return (
-                <div key={col} role="gridcell" className="relative">
+                <div key={c} role="gridcell" className="relative">
                   <button
                     type="button"
                     ref={(el) => {

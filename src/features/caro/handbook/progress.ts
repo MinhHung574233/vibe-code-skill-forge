@@ -8,11 +8,13 @@ import type { ChapterId } from './types';
 export interface HandbookProgress {
   readonly lastChapter: ChapterId | null;
   readonly solved: readonly string[];
+  /** Chapters opened at least once (what "not yet read" means for Today's practice). */
+  readonly opened?: readonly string[];
 }
 
 export const HANDBOOK_STORAGE_KEY = 'sf-caro-handbook';
 
-export const EMPTY_PROGRESS: HandbookProgress = { lastChapter: null, solved: [] };
+export const EMPTY_PROGRESS: HandbookProgress = { lastChapter: null, solved: [], opened: [] };
 
 export function loadProgress(): HandbookProgress {
   try {
@@ -20,12 +22,15 @@ export function loadProgress(): HandbookProgress {
     if (!raw) return EMPTY_PROGRESS;
     const data: unknown = JSON.parse(raw);
     if (typeof data !== 'object' || data === null) return EMPTY_PROGRESS;
-    const record = data as { lastChapter?: unknown; solved?: unknown };
+    const record = data as { lastChapter?: unknown; solved?: unknown; opened?: unknown };
     return {
       lastChapter:
         typeof record.lastChapter === 'string' ? (record.lastChapter as ChapterId) : null,
       solved: Array.isArray(record.solved)
         ? record.solved.filter((id): id is string => typeof id === 'string')
+        : [],
+      opened: Array.isArray(record.opened)
+        ? record.opened.filter((id): id is string => typeof id === 'string')
         : [],
     };
   } catch {

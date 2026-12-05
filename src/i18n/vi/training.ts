@@ -1,10 +1,11 @@
 /** Vietnamese strings: training. Key = the exact English source string. */
 export const training: Record<string, string> = {
   'Start timer': 'Bắt đầu bấm giờ',
-  'Open module': 'Mở module',
+  Practise: 'Luyện tập',
   Details: 'Chi tiết',
   'Add or edit skills': 'Thêm hoặc sửa kỹ năng',
-  'Tap a skill to start a timer for it.': 'Chạm vào một kỹ năng để bắt đầu bấm giờ cho kỹ năng đó.',
+  'Tap a skill to practise it. Time in a module is counted automatically.':
+    'Chạm vào một kỹ năng để vào luyện tập. Thời gian trong module được tính tự động.',
   // --- Time formatting (core/training/analytics) ---
   '{n} min': '{n} phút',
   '{h} h': '{h} giờ',
@@ -264,4 +265,10 @@ export const training: Record<string, string> = {
     'Buổi luyện tập phải kéo dài từ 1 phút đến 12 giờ.',
   'That session no longer exists.': 'Buổi luyện tập này không còn tồn tại.',
   'Only practice sessions can be deleted.': 'Chỉ có thể xóa các buổi luyện tập thường.',
+  // --- Automatic practice time ---
+  'Counted automatically': 'Tính tự động',
+  'Time counted automatically earns no XP. Finished games, lessons and reviews do.':
+    'Thời gian tính tự động không nhận XP. Ván cờ, bài học và buổi ôn tập hoàn thành thì có.',
+  'Time you spend practising in a module is counted automatically.':
+    'Thời gian bạn luyện tập trong một module được tính tự động.',
 };

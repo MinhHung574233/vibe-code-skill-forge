@@ -62,7 +62,7 @@ test('English: study a card, grade it, save the session', async ({ page }) => {
 
   await expect(page.getByRole('heading', { name: 'algorithm', level: 2 })).toBeVisible();
   await page.getByRole('button', { name: 'Show answer' }).click();
-  await expect(page.getByText('thuật toán')).toBeVisible();
+  await expect(page.getByText('thuật toán').first()).toBeVisible();
   await page.getByRole('button', { name: /^Good/ }).click();
   await expect(page.getByRole('heading', { name: 'variable', level: 2 })).toBeVisible();
 

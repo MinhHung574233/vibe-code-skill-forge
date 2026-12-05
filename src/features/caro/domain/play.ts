@@ -25,6 +25,8 @@ export interface CaroDraft extends CaroSetup {
   moves: readonly number[];
   /** How many times the person took back a move (Easy only). Kept for honest stats. */
   undos: number;
+  /** The Hint button was used at some point in this game. */
+  assisted?: boolean;
 }
 
 /** A finished game must contain at least this many of the person's own moves to earn XP. */

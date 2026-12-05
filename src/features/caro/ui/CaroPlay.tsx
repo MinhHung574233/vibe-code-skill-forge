@@ -14,6 +14,7 @@ import type { CompletionOutcome } from '@/features/training/domain/session';
 import { SessionCompleteSheet } from '@/features/training/ui/SessionCompleteSheet';
 import { useTrainingEngine } from '@/features/training/ui/useTraining';
 import { clearDraft, loadDraft, saveDraft } from '../data/caroRepository';
+import { findThreats, hintReason, hintText, threatMarks, type HintReason } from '../tactics/assist';
 import { finishGame, type FinishResult } from '../data/finishGame';
 import {
   firstDeadFive,
@@ -31,9 +32,11 @@ import {
   type CaroDraft,
   type Outcome,
 } from '../domain/play';
+import type { Position } from '../tactics/solver';
+import type { BoardMark } from './boardMarks';
 import { CaroBoard } from './CaroBoard';
 import { CARO_HOME, cellName, levelLabel, variantLabel } from './labels';
-import { useAiClient, useConfirmMoves } from './useCaroPrefs';
+import { useAiClient, useConfirmMoves, useShowThreats } from './useCaroPrefs';
 
 /** `practice/caro/play`: loads the saved game; without one there is nothing to play. */
 export function CaroPlay() {
@@ -81,6 +84,7 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
   const engine = useTrainingEngine();
   const ai = useAiClient();
   const [confirmMoves, setConfirmMoves] = useConfirmMoves();
+  const [showThreats, setShowThreats] = useShowThreats();
 
   const [game, setGame] = useState<GameState>(() => replay(draft.size, draft.moves, draft));
   const [preview, setPreview] = useState<number | null>(null);
@@ -91,6 +95,12 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
   const [finish, setFinish] = useState<FinishResult | null>(null);
   const [finishAttempt, setFinishAttempt] = useState(0);
   const [sheet, setSheet] = useState<CompletionOutcome | null>(null);
+  const [hint, setHint] = useState<{ move: number; reason: HintReason } | null>(null);
+  const [hinting, setHinting] = useState(false);
+  const [hintFailed, setHintFailed] = useState(false);
+  /** Once Hint has been used the game is flagged for good (and saved with the game). */
+  const assisted = useRef(draft.assisted === true);
+  const [assistedShown, setAssistedShown] = useState(draft.assisted === true);
   const undos = useRef(draft.undos);
   const finishing = useRef(false);
   /** Fixed when the game ends, so a retry records the same game rather than a later one. */
@@ -99,7 +109,7 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
   const human = draft.humanStone;
   const outcome = outcomeOf(game.status, human);
   const thinking = outcome === null && stoneToMove(game) !== human;
-  const locked = outcome !== null || thinking;
+  const locked = outcome !== null || thinking || hinting;
   const lastMove = game.moves.at(-1) ?? null;
 
   /** Every position change goes through here so the saved game never lags the board. */
@@ -107,7 +117,13 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
     (next: GameState) => {
       setGame(next);
       setPreview(null);
-      const saved: CaroDraft = { ...draft, moves: next.moves, undos: undos.current };
+      setHint(null);
+      const saved: CaroDraft = {
+        ...draft,
+        moves: next.moves,
+        undos: undos.current,
+        ...(assisted.current ? { assisted: true } : {}),
+      };
       void saveDraft(getDb(), saved, systemClock.now()).then(
         () => setSaveFailed(false),
         () => setSaveFailed(true),
@@ -152,7 +168,7 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
     endedAt.current ??= systemClock.now();
     void finishGame(
       { db: getDb(), engine, clock: systemClock, endedAt: endedAt.current },
-      draft,
+      assisted.current ? { ...draft, assisted: true } : draft,
       game,
     ).then((result) => {
       setFinish(result);
@@ -163,6 +179,42 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
   const place = (index: number) => {
     if (locked || !isLegalMove(game, index)) return;
     commit(playMove(game, index));
+  };
+
+  const askHint = () => {
+    if (locked) return;
+    assisted.current = true;
+    setAssistedShown(true);
+    setHinting(true);
+    setHintFailed(false);
+    // Flag the game at once, so closing the app right now still leaves it flagged.
+    const saved: CaroDraft = {
+      ...draft,
+      moves: game.moves,
+      undos: undos.current,
+      assisted: true,
+    };
+    void saveDraft(getDb(), saved, systemClock.now()).catch(() => setSaveFailed(true));
+    const position = game;
+    void ai
+      .chooseMove({
+        size: draft.size,
+        moves: position.moves,
+        level: 'hard',
+        rule: draft.rule,
+        obstacles: draft.obstacles,
+      })
+      .then((result) => {
+        if (!isLegalMove(position, result.move)) {
+          setHintFailed(true);
+          return;
+        }
+        const pos: Position = { size: position.size, rule: position.rule, cells: position.cells };
+        setHint({ move: result.move, reason: hintReason(pos, human, result.move) });
+        if (confirmMoves) setPreview(result.move);
+      })
+      .catch(() => setHintFailed(true))
+      .finally(() => setHinting(false));
   };
 
   const onSelect = (index: number) => {
@@ -193,6 +245,24 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
   // The first five that the 'blocked' rule rejected: the hint stays up for the rest of the game
   // and is derived from the moves, so a resumed game shows it too.
   const deadFive = useMemo(() => firstDeadFive(game), [game]);
+
+  // Show threats: computed from the cells (a few ms even on 19x19, see assist.test.ts).
+  const threats = useMemo(
+    () =>
+      showThreats && outcome === null && !thinking
+        ? findThreats({ size: game.size, rule: game.rule, cells: game.cells.slice() }, human)
+        : [],
+    [showThreats, outcome, thinking, game, human],
+  );
+  const marks = useMemo<BoardMark[]>(() => {
+    const list = threatMarks(threats);
+    return hint && !list.some((m) => m.index === hint.move)
+      ? [...list, { index: hint.move, kind: 'hint' }]
+      : hint
+        ? list.map((m) => (m.index === hint.move ? { index: hint.move, kind: 'hint' as const } : m))
+        : list;
+  }, [threats, hint]);
+  const youThreats = threats.filter((th) => th.side === 'you').length;
 
   const youPlay = human === 1 ? t('You play filled stones') : t('You play hollow stones');
   const size = draft.size;
@@ -232,8 +302,41 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
             preview={preview}
             locked={locked}
             onSelect={onSelect}
+            marks={marks}
           />
         </div>
+
+        {showThreats && outcome === null && (
+          <div className="space-y-1">
+            <p role="status" className="type-footnote">
+              {t('Threats: {you} for you, {opponent} for the opponent.', {
+                you: youThreats,
+                opponent: threats.length - youThreats,
+              })}
+            </p>
+            <p className="type-footnote text-muted">
+              {t(
+                'Solid outline: you would make it. Dashed outline: the opponent would. 5 is five, 4 is a four that cannot be stopped, 43 is a four-three.',
+              )}
+            </p>
+          </div>
+        )}
+        {(hint || hinting || hintFailed) && (
+          <p role="status" className="type-subhead">
+            {hinting
+              ? t('Looking for a hint…')
+              : hintFailed
+                ? t('Could not find a hint. Try again.')
+                : hint
+                  ? `${t('Hint: {cell}.', { cell: cellName(size, hint.move) })} ${hintText(hint.reason)}`
+                  : ''}
+          </p>
+        )}
+        {assistedShown && (
+          <p className="type-footnote text-muted">
+            {t('You used a hint, so this game will not count in your win rate.')}
+          </p>
+        )}
 
         {aiFailed && (
           <Button
@@ -262,6 +365,9 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
               <Chip selected={confirmMoves} onClick={() => setConfirmMoves(!confirmMoves)}>
                 {t('Confirm each move')}
               </Chip>
+              <Chip selected={showThreats} onClick={() => setShowThreats(!showThreats)}>
+                {t('Show threats')}
+              </Chip>
             </div>
             <div className="flex gap-2">
               {confirmMoves && (
@@ -273,6 +379,9 @@ function GameScreen({ draft }: { draft: CaroDraft }) {
                   {t('Place stone')}
                 </Button>
               )}
+              <Button variant="secondary" className="flex-1" disabled={locked} onClick={askHint}>
+                {t('Hint')}
+              </Button>
               {draft.level === 'easy' && (
                 <Button
                   variant="secondary"

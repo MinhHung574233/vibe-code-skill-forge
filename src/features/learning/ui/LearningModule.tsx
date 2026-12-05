@@ -1,5 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, Route, Routes, useParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
@@ -8,15 +7,12 @@ import { EmptyState } from '@/components/EmptyState';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { ListRow, Section } from '@/components/Section';
-import { systemClock } from '@/core/time/clock';
 import type { ActivityType } from '@/core/training/config';
-import { getDb } from '@/db/boot';
 import type { CompletionOutcome } from '@/features/training/domain/session';
 import { SessionCompleteSheet } from '@/features/training/ui/SessionCompleteSheet';
-import { useTrainingEngine } from '@/features/training/ui/useTraining';
 import { t } from '@/i18n/core';
 import { cn } from '@/utils/cn';
-import { LessonService } from '../data/lessonService';
+import { recordStoredAnswer } from '../data/practiceStore';
 import {
   findLesson,
   pathStatus,
@@ -27,6 +23,15 @@ import {
   type Path,
   type QuizResult,
 } from '../domain/learning';
+import { questionId, type PracticeMode } from '../domain/practice';
+import {
+  DailyScreen,
+  ModeScreen,
+  PracticeSection,
+  TopicPickerScreen,
+  TopicScreen,
+} from './PracticeScreens';
+import { useCompleted, useLessonService } from './useLessons';
 
 export interface LearningConfig {
   moduleId: string;
@@ -39,6 +44,8 @@ export interface LearningConfig {
   intro?: ReactNode;
   /** Extra module-specific routes (relative paths), as `<Route>` elements. */
   extraRoutes?: ReactNode;
+  /** Practice modes beyond the shared ones (mixed review, weak spots, Daily 5, topic drill). */
+  extraPractice?: readonly PracticeMode[];
 }
 
 /** Level labels, translated when shown (never at import). */
@@ -57,16 +64,6 @@ function practiceBack() {
   return { to: '/practice', label: t('Practice') };
 }
 
-function useLessonService(): LessonService {
-  const engine = useTrainingEngine();
-  return useMemo(() => new LessonService(getDb(), systemClock, engine), [engine]);
-}
-
-function useCompleted(): Set<string> | undefined {
-  const service = useLessonService();
-  return useLiveQuery(() => service.completedIds(), [service]);
-}
-
 /** Module root: home (paths), a path's lessons, and a lesson. */
 export function LearningModule({ config }: { config: LearningConfig }) {
   return (
@@ -74,6 +71,10 @@ export function LearningModule({ config }: { config: LearningConfig }) {
       <Route index element={<LearningHome config={config} />} />
       <Route path="path/:pathId" element={<PathScreen config={config} />} />
       <Route path="lesson/:lessonId" element={<LessonScreen config={config} />} />
+      <Route path="practice/daily" element={<DailyScreen config={config} />} />
+      <Route path="practice/topic" element={<TopicPickerScreen config={config} />} />
+      <Route path="practice/topic/:topicId" element={<TopicScreen config={config} />} />
+      <Route path="practice/:modeId" element={<ModeScreen config={config} />} />
       {config.extraRoutes}
     </Routes>
   );
@@ -103,6 +104,7 @@ function LearningHome({ config }: { config: LearningConfig }) {
           />
         </div>
       </Card>
+      <PracticeSection config={config} />
       <Section
         title={t('Learning paths')}
         footer={t('Pass each lesson’s 3-question quiz (2 correct) to complete it.')}
@@ -282,6 +284,10 @@ function LessonView({
       setError(submitted.error.message);
       return;
     }
+    // Remember which questions were missed so Weak spots and Mixed review can bring them back.
+    scored.perQuestion.forEach((right, qi) =>
+      recordStoredAnswer(config.moduleId, questionId(lesson.id, qi), right),
+    );
     setResult(scored);
     setStage('result');
     if (submitted.value.outcome) setOutcome(submitted.value.outcome);

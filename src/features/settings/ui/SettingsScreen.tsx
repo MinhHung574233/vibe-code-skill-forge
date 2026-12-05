@@ -86,6 +86,7 @@ export function SettingsScreen() {
   const lastBackupAt = useSetting('lastBackupAt');
   const dailyGoal = useSetting('dailyGoalMinutes');
   const streakRule = useSetting('streakRule');
+  const autoTime = useSetting('autoPracticeTime');
   const now = useNow();
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -157,6 +158,26 @@ export function SettingsScreen() {
                 step={5}
                 format={(v) => t('{v} min', { v })}
                 onChange={(v) => void settings.set('dailyGoalMinutes', v)}
+              />
+            )
+          }
+        />
+        <ListRow
+          title={t('Count practice time automatically')}
+          subtitle={t(
+            'Counts the time you are actively practising in a module. Nothing to start or stop. Idle time and time with the app in the background are not counted, and nothing leaves this device.',
+          )}
+          icon="clock"
+          iconColor="var(--accent)"
+          accessory={
+            autoTime === undefined ? undefined : (
+              <input
+                type="checkbox"
+                role="switch"
+                aria-label={t('Count practice time automatically')}
+                checked={autoTime}
+                onChange={(event) => void settings.set('autoPracticeTime', event.target.checked)}
+                className="size-7 shrink-0 accent-[var(--accent)]"
               />
             )
           }

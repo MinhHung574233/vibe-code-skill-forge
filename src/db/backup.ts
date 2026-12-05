@@ -152,6 +152,13 @@ const BackupSchema = z.object({
   exportedAt: z.number().int().positive(),
   tables: z.record(z.string(), z.array(z.unknown())),
   checksum: z.string().regex(/^[0-9a-f]{64}$/),
+  /** Progress that lives in localStorage (see `collectLocalProgress`), with its own checksum. */
+  local: z
+    .object({
+      entries: z.record(z.string(), z.string()),
+      checksum: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .optional(),
 });
 
 export interface BackupFile {
@@ -162,6 +169,7 @@ export interface BackupFile {
   exportedAt: number;
   tables: Record<string, unknown[]>;
   checksum: string;
+  local?: { entries: Record<string, string>; checksum: string };
 }
 
 export interface BackupSummary {
@@ -213,12 +221,81 @@ export function backupFileName(exportedAt: number): string {
   return `skillforge-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
 }
 
+/**
+ * Progress kept in localStorage (course progress, practice records, best scores, test history...)
+ * is part of the backup too: iOS can clear either store, and a backup that silently left half of
+ * your progress behind would be a trap. Everything under the app prefix is included except
+ * device-only entries (theme, language, the data marker, which describe this device, not you).
+ */
+export const LOCAL_PROGRESS_PREFIX = 'sf-';
+const LOCAL_EXCLUDED: readonly string[] = ['sf-theme', 'sf-lang', 'sf-data-marker'];
+
+type LocalStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
+
+function defaultLocalStore(): LocalStore | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function isLocalProgressKey(key: string): boolean {
+  return key.startsWith(LOCAL_PROGRESS_PREFIX) && !LOCAL_EXCLUDED.includes(key);
+}
+
+/** All localStorage progress entries (raw strings). Never throws. */
+export function collectLocalProgress(
+  store: LocalStore | null = defaultLocalStore(),
+): Record<string, string> {
+  const entries: Record<string, string> = {};
+  try {
+    if (!store) return entries;
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (key === null || !isLocalProgressKey(key)) continue;
+      const value = store.getItem(key);
+      if (value !== null) entries[key] = value;
+    }
+  } catch {
+    // Blocked storage: back up what the database holds.
+  }
+  return entries;
+}
+
+/** Replace semantics, like the database: current progress entries are removed, then the backup's set. */
+export function restoreLocalProgress(
+  entries: Readonly<Record<string, string>>,
+  store: LocalStore | null = defaultLocalStore(),
+): void {
+  try {
+    if (!store) return;
+    const existing: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (key !== null && isLocalProgressKey(key)) existing.push(key);
+    }
+    for (const key of existing) store.removeItem(key);
+    for (const [key, value] of Object.entries(entries)) {
+      if (isLocalProgressKey(key)) store.setItem(key, value);
+    }
+  } catch {
+    // The database was restored; losing the convenience records is not worth failing for.
+  }
+}
+
 /** Reads every exportable table in one read transaction (a consistent snapshot of the data). */
 export async function buildBackup(
   db: SkillForgeDB,
-  options: { now?: () => number; appVersion?: string } = {},
+  options: {
+    now?: () => number;
+    appVersion?: string;
+    /** localStorage progress to include; defaults to this device's (pass {} for none). */
+    local?: Record<string, string>;
+  } = {},
 ): Promise<BackupFile> {
   const { now = Date.now, appVersion } = options;
+  const localEntries = options.local ?? collectLocalProgress();
   const tables: Record<string, unknown[]> = {};
   await db.transaction('r', db.tables, async () => {
     for (const table of db.tables) {
@@ -228,6 +305,10 @@ export async function buildBackup(
   });
   const schemaVersion = Math.round(db.verno);
   const checksum = await sha256Hex(checksumInput({ schemaVersion, tables }));
+  const local =
+    Object.keys(localEntries).length > 0
+      ? { entries: localEntries, checksum: await sha256Hex(canonicalJson(localEntries)) }
+      : undefined;
   return {
     app: 'skillforge',
     backupVersion: BACKUP_VERSION,
@@ -236,6 +317,7 @@ export async function buildBackup(
     exportedAt: now(),
     tables,
     checksum,
+    ...(local ? { local } : {}),
   };
 }
 
@@ -316,6 +398,15 @@ export async function parseBackup(
       t('The backup failed its integrity check. The file was changed or is incomplete.'),
     );
   }
+  if (file.local) {
+    const badKey = Object.keys(file.local.entries).find((key) => !isLocalProgressKey(key));
+    const localSum = await sha256Hex(canonicalJson(file.local.entries));
+    if (badKey !== undefined || localSum !== file.local.checksum) {
+      return invalid(
+        t('The backup failed its integrity check. The file was changed or is incomplete.'),
+      );
+    }
+  }
   return ok(file);
 }
 
@@ -390,6 +481,7 @@ export async function importBackup(
     } finally {
       target.close();
     }
+    if (file.local) restoreLocalProgress(file.local.entries);
     return ok(summarize(file));
   } catch (cause) {
     if (hasRollbackPoint) {

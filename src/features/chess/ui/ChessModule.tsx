@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router';
 import { ChessHome } from './ChessHome';
 import { OpeningDrillRoute, OpeningsList } from './OpeningsScreen';
 import { PlayScreen } from './PlayScreen';
+import { PositionRoute, PositionsList } from './PositionsScreen';
 import { PuzzlesScreen } from './PuzzlesScreen';
 import { CHESS_BASE } from './useChess';
 
@@ -17,6 +18,8 @@ export function ChessModule() {
       <Route path="play" element={<PlayScreen />} />
       <Route path="openings" element={<OpeningsList />} />
       <Route path="openings/:openingId" element={<OpeningDrillRoute />} />
+      <Route path="positions" element={<PositionsList />} />
+      <Route path="positions/:positionId" element={<PositionRoute />} />
       <Route path="*" element={<Navigate to={CHESS_BASE} replace />} />
     </Routes>
   );

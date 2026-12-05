@@ -100,6 +100,13 @@ export const SUGGESTED_SKILLS: readonly SkillInput[] = [
   { name: 'Caro', category: 'games', priority: 3, weeklyGoalMinutes: null, moduleId: 'caro' },
   { name: 'Chess', category: 'games', priority: 3, weeklyGoalMinutes: null, moduleId: 'chess' },
   { name: 'Go', category: 'games', priority: 3, weeklyGoalMinutes: null, moduleId: 'go' },
+  {
+    name: 'Career growth',
+    category: 'technical',
+    priority: 1,
+    weeklyGoalMinutes: null,
+    moduleId: 'growth',
+  },
 ];
 
 export interface SkillRepository {

@@ -44,7 +44,10 @@ export function PracticeScreen() {
         </div>
       </Card>
 
-      <Section title={t('Training modules')}>
+      <Section
+        title={t('Training modules')}
+        footer={t('Time you spend practising in a module is counted automatically.')}
+      >
         {MODULES.map((module) => (
           <ListRow
             key={module.id}

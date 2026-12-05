@@ -576,4 +576,58 @@ export const tools: Record<string, string> = {
   DevOps: 'DevOps',
   Shell: 'Shell',
   'Java & Maven': 'Java & Maven',
+  '{n} question': '{n} câu hỏi',
+  '{n} questions': '{n} câu hỏi',
+  '{n}-day streak': 'Chuỗi {n} ngày',
+  'Question {n} of {total}': 'Câu hỏi {n}/{total}',
+  'Your answer': 'Đáp án của bạn',
+  'The right answer is: {answer}': 'Đáp án đúng là: {answer}.',
+  'See summary': 'Xem tổng kết',
+  'Next question': 'Câu tiếp theo',
+  'Every answer was right. Nice work.': 'Bạn trả lời đúng tất cả. Làm tốt lắm!',
+  'Topics to revisit': 'Chủ đề nên xem lại',
+  'Practice again': 'Luyện tập lại',
+  'Practice mode not found': 'Không tìm thấy chế độ luyện tập',
+  'This practice mode does not exist.': 'Chế độ luyện tập này không tồn tại.',
+  'Daily 5': '5 câu mỗi ngày',
+  'Today’s Daily 5 is done: {correct} of {total} correct':
+    'Bạn đã xong 5 câu hôm nay: đúng {correct}/{total} câu',
+  'Come back tomorrow for five new questions.': 'Ngày mai hãy quay lại để làm 5 câu hỏi mới.',
+  'Go through today’s questions again': 'Làm lại các câu hỏi hôm nay',
+  'Topic drill': 'Luyện theo chủ đề',
+  'Pick a path or a single lesson and answer all of its questions.':
+    'Chọn một lộ trình hoặc một bài học và trả lời tất cả câu hỏi của nó.',
+  'Whole path': 'Cả lộ trình',
+  'Topic not found': 'Không tìm thấy chủ đề',
+  'This path or lesson does not exist.': 'Lộ trình hoặc bài học này không tồn tại.',
+  'No questions yet': 'Chưa có câu hỏi',
+  'This topic has no questions.': 'Chủ đề này chưa có câu hỏi.',
+  'Done today: {correct} of {total} correct': 'Hôm nay đã xong: đúng {correct}/{total} câu',
+  '{n} questions, the same all day': '{n} câu hỏi, giống nhau cả ngày',
+  'No timer to start: your practice time counts by itself.':
+    'Không cần bấm giờ: thời gian luyện tập của bạn được tính tự động.',
+  '{n} to review': '{n} câu cần ôn lại',
+  'None yet. Questions you miss will appear here.': 'Chưa có. Những câu bạn làm sai sẽ hiện ở đây.',
+  'Mixed review': 'Ôn tập tổng hợp',
+  '10 questions from the lessons you have completed, missed ones first.':
+    '10 câu hỏi từ các bài học bạn đã hoàn thành, ưu tiên những câu từng sai.',
+  'Complete a lesson and its questions will appear here.':
+    'Hoàn thành một bài học và các câu hỏi của nó sẽ xuất hiện ở đây.',
+  'Weak spots': 'Điểm yếu',
+  'Questions you missed. Answer one right twice in a row and it leaves the list.':
+    'Những câu bạn từng sai. Trả lời đúng một câu hai lần liên tiếp thì câu đó sẽ rời khỏi danh sách.',
+  'No weak spots yet': 'Chưa có điểm yếu',
+  'When you miss a lesson question, it shows up here until you get it right twice in a row.':
+    'Khi bạn làm sai một câu hỏi trong bài học, câu đó sẽ hiện ở đây cho đến khi bạn trả lời đúng hai lần liên tiếp.',
+  'Which command or shortcut does this? {task}': 'Lệnh hoặc phím tắt nào làm việc này? {task}',
+  'What is this command or shortcut for? {command}':
+    'Lệnh hoặc phím tắt này dùng để làm gì? {command}',
+  'Command drill': 'Luyện lệnh',
+  'See a task, pick the Git, shell, Maven or IntelliJ command that does it.':
+    'Xem một tác vụ, chọn lệnh Git, shell, Maven hoặc phím tắt IntelliJ thực hiện nó.',
+  'Match the task': 'Ghép với tác vụ',
+  'See a command or shortcut, pick the task it is for.':
+    'Xem một lệnh hoặc phím tắt, chọn tác vụ mà nó dùng cho.',
+  'No drills yet': 'Chưa có bài luyện',
+  'There are no commands to practice.': 'Chưa có lệnh nào để luyện tập.',
 };

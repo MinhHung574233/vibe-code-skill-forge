@@ -16,7 +16,7 @@ test.describe('offline-first shell', () => {
 
     // First install: wait for the service worker to activate and finish precaching.
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
-    await expect.poll(() => precachedUrlCount(page), { timeout: 15_000 }).toBeGreaterThan(10);
+    await expect.poll(() => precachedUrlCount(page), { timeout: 45_000 }).toBeGreaterThan(10);
 
     // Reload once so the page is controlled (clientsClaim is off by design).
     await page.reload();

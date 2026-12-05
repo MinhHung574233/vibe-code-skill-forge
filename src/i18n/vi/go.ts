@@ -301,4 +301,266 @@ export const go: Record<string, string> = {
     'Không thể lưu ván cờ. Hãy kiểm tra dung lượng lưu trữ trong Cài đặt rồi thử lại.',
   'Your result is kept on this device. Try again now, or come back to it later.':
     'Kết quả của bạn vẫn được giữ trên thiết bị này. Hãy thử lại ngay, hoặc quay lại sau.',
+
+  // ---- practice modes: learn to play, Capture Go, count the score ----------------------------
+  'Stones and liberties': 'Quân cờ và khí',
+  'Atari: one liberty left': 'Atari: chỉ còn một khí',
+  Capturing: 'Bắt quân',
+  'Moves that are not allowed': 'Những nước đi không được phép',
+  'Ko: no endless repeat': 'Ko: không lặp lại mãi',
+  'Eyes: how groups live': 'Mắt: nhóm quân sống thế nào',
+  'Counting: who is ahead?': 'Đếm điểm: ai đang hơn?',
+  'Passing and ending the game': 'Bỏ lượt và kết thúc ván cờ',
+  "Stones go on the points where the lines cross. A stone's liberties are the empty points right next to it: up, down, left and right. Stones of one colour that touch each other form a group and share their liberties.":
+    'Quân cờ được đặt tại các giao điểm của đường kẻ. Khí của một quân là các điểm trống nằm ngay cạnh nó: trên, dưới, trái và phải. Các quân cùng màu chạm nhau tạo thành một nhóm và dùng chung khí.',
+  'When a group has only one liberty left, it is in atari. It will be captured on the next move unless it escapes.':
+    'Khi một nhóm quân chỉ còn một khí, nó đang bị atari. Nhóm đó sẽ bị bắt ở nước tiếp theo nếu không thoát ra được.',
+  "Take away a group's last liberty and it is captured: the stones are removed from the board. That is how you win stones and space.":
+    'Lấy đi khí cuối cùng của một nhóm quân thì nhóm đó bị bắt: các quân bị nhấc khỏi bàn cờ. Đó là cách bạn thắng quân và giành không gian.',
+  'You may not play a stone where it would have no liberties, unless that move captures something. This is called suicide and it is not allowed.':
+    'Bạn không được đặt quân vào chỗ nó sẽ không còn khí, trừ khi nước đi đó bắt được quân. Đó gọi là tự sát và không được phép.',
+  'In a ko, two players could capture each other for ever. The ko rule says you may not play a move that brings back an earlier board position. Play somewhere else first, then you may retake.':
+    'Trong thế ko, hai bên có thể bắt quân nhau mãi mãi. Luật ko nói rằng bạn không được đi nước làm bàn cờ trở lại thế cờ trước đó. Hãy đi chỗ khác trước, sau đó bạn mới được bắt lại.',
+  'An eye is an empty point inside your own group that the opponent cannot play on. A group with two separate eyes can never be captured, because the opponent cannot fill both. Such a group is alive.':
+    'Mắt là một điểm trống nằm trong nhóm quân của bạn mà đối thủ không thể đặt quân vào. Nhóm có hai mắt riêng biệt không bao giờ bị bắt, vì đối thủ không thể lấp cả hai. Nhóm như vậy là nhóm sống.',
+  "At the end, count each side's area: its stones plus the empty points that only it touches. An empty region that touches both colours counts for nobody. White also gets komi: extra points, because Black moves first. The bigger total wins.":
+    'Cuối ván, hãy đếm diện tích của mỗi bên: số quân của bên đó cộng các điểm trống chỉ chạm vào quân của bên đó. Vùng trống chạm cả hai màu không thuộc về ai. Trắng còn được cộng komi: điểm bù vì Đen đi trước. Bên có tổng lớn hơn sẽ thắng.',
+  'When you have no useful move left, you pass. When both players pass one after the other, the game ends and you count the score.':
+    'Khi không còn nước đi nào có ích, bạn bỏ lượt. Khi hai bên lần lượt bỏ lượt liên tiếp, ván cờ kết thúc và bạn đếm điểm.',
+  'How many liberties does the marked black stone have?': 'Quân đen có đánh dấu có bao nhiêu khí?',
+  'A stone in the middle has four neighbours, so it has four liberties.':
+    'Quân ở giữa bàn có bốn điểm lân cận nên có bốn khí.',
+  'Count the empty points touching the stone: above, below, left and right.':
+    'Hãy đếm các điểm trống chạm vào quân: trên, dưới, trái và phải.',
+  'On the edge there is no point beyond the line, so the stone has only three liberties.':
+    'Ở cạnh bàn không có điểm nào bên ngoài đường biên, nên quân chỉ có ba khí.',
+  'Count the empty points touching the stone. Nothing lies below the edge.':
+    'Hãy đếm các điểm trống chạm vào quân. Bên ngoài cạnh bàn không có gì.',
+  'In the corner a stone has only two liberties. That is why corners are easy to surround.':
+    'Ở góc, quân chỉ có hai khí. Vì vậy góc rất dễ bị bao vây.',
+  'A corner stone touches only two points.': 'Quân ở góc chỉ chạm vào hai điểm.',
+  'How many liberties does this group of two black stones have?':
+    'Nhóm hai quân đen này có bao nhiêu khí?',
+  'The two stones touch, so they are one group and share their liberties. Each empty point is counted once.':
+    'Hai quân chạm nhau nên là một nhóm và dùng chung khí. Mỗi điểm trống chỉ được đếm một lần.',
+  'Count every empty point that touches either stone.':
+    'Hãy đếm mọi điểm trống chạm vào một trong hai quân.',
+  'Tap the white stone that is in atari (only one liberty left).':
+    'Chạm vào quân trắng đang bị atari (chỉ còn một khí).',
+  'This white stone has one liberty, the empty point on its right. One liberty means atari.':
+    'Quân trắng này còn một khí, là điểm trống bên phải nó. Chỉ còn một khí nghĩa là atari.',
+  'Count the liberties of each white stone. Atari means exactly one.':
+    'Hãy đếm khí của từng quân trắng. Atari nghĩa là chỉ còn đúng một khí.',
+  'Tap the black group that is in atari.': 'Chạm vào nhóm quân đen đang bị atari.',
+  'The two black stones are one group with a single liberty on the right, so the whole group is in atari. The lone stone in the corner still has two liberties.':
+    'Hai quân đen là một nhóm chỉ còn một khí ở bên phải, nên cả nhóm đang bị atari. Quân đơn lẻ ở góc vẫn còn hai khí.',
+  'A group shares its liberties. Count them for the whole group.':
+    'Một nhóm dùng chung khí. Hãy đếm khí của cả nhóm.',
+  'White to play. Put the marked black stone in atari.':
+    'Trắng đi. Hãy đưa quân đen có đánh dấu vào thế atari.',
+  'The black stone had two liberties. Taking one of them leaves only one: that is atari.':
+    'Quân đen có hai khí. Lấy đi một khí thì chỉ còn một: đó là atari.',
+  'The black stone has two liberties. Play on one of them.':
+    'Quân đen có hai khí. Hãy đi vào một trong hai khí đó.',
+  'Black to play. Capture the white stone.': 'Đen đi. Hãy bắt quân trắng.',
+  'Playing on its last liberty captures the white stone, and it is taken off the board.':
+    'Đi vào khí cuối cùng sẽ bắt được quân trắng, và quân đó bị nhấc khỏi bàn cờ.',
+  'Find the empty point that is the white stone’s only liberty.':
+    'Hãy tìm điểm trống là khí duy nhất của quân trắng.',
+  'Black to play. Capture the two white stones.': 'Đen đi. Hãy bắt hai quân trắng.',
+  'The two white stones are one group with one liberty. Playing on it captures both at once.':
+    'Hai quân trắng là một nhóm chỉ còn một khí. Đi vào đó sẽ bắt cả hai cùng lúc.',
+  'The group has one liberty, on its right.': 'Nhóm này còn một khí, ở bên phải.',
+  'White to play. Your marked stone is in atari. Save it by extending.':
+    'Trắng đi. Quân có đánh dấu của bạn đang bị atari. Hãy cứu nó bằng cách nối thêm.',
+  'Extending onto the liberty joins the stones into a bigger group with more liberties, so it is no longer in atari.':
+    'Nối vào khí đó sẽ gộp các quân thành một nhóm lớn hơn có nhiều khí hơn, nên không còn bị atari.',
+  'Play on the only liberty to make the group bigger.':
+    'Hãy đi vào khí duy nhất để làm nhóm lớn hơn.',
+  'Black to play. One point is not allowed. Tap it.':
+    'Đen đi. Có một điểm không được phép đi. Hãy chạm vào nó.',
+  'The point is completely surrounded by white stones. A black stone there would have no liberties and capture nothing: that is suicide.':
+    'Điểm này bị quân trắng bao quanh hoàn toàn. Quân đen đặt vào đó sẽ không còn khí và không bắt được quân nào: đó là tự sát.',
+  'Look for an empty point with no empty neighbour.':
+    'Hãy tìm một điểm trống không có điểm lân cận nào còn trống.',
+  'Black to play. Capture the marked white stone.': 'Đen đi. Hãy bắt quân trắng có đánh dấu.',
+  'The point looks like suicide, but the move captures the white stone first, so your stone gets a liberty. A move that captures is always allowed.':
+    'Điểm này trông như tự sát, nhưng nước đi bắt quân trắng trước, nên quân của bạn có khí. Nước đi bắt được quân luôn được phép.',
+  'The marked stone has one liberty: the point in the middle of the white shape.':
+    'Quân có đánh dấu còn một khí: điểm ở giữa hình quân trắng.',
+  'Black to play. Tap the point where a black stone would have no liberties.':
+    'Đen đi. Hãy chạm vào điểm mà quân đen đặt vào sẽ không còn khí.',
+  'In the corner two white stones are enough to take away every liberty. Black may not play there.':
+    'Ở góc, hai quân trắng là đủ để lấy hết khí. Đen không được đi vào đó.',
+  'Look at the corner.': 'Hãy nhìn vào góc.',
+  'Black just captured a white stone. White wants to take it back at once. Tap the point White may not play.':
+    'Đen vừa bắt một quân trắng. Trắng muốn bắt lại ngay. Hãy chạm vào điểm Trắng không được đi.',
+  'Playing there would capture the black stone and bring back the position from before Black’s capture. The ko rule forbids that, so White must play elsewhere first.':
+    'Đi vào đó sẽ bắt quân đen và đưa bàn cờ về thế trước khi Đen bắt. Luật ko cấm điều này, nên Trắng phải đi chỗ khác trước.',
+  'Where did the white stone stand before it was captured?':
+    'Quân trắng đã đứng ở đâu trước khi bị bắt?',
+  'White played a ko threat elsewhere and Black answered it. Now White may retake: capture the marked black stone.':
+    'Trắng đã đi một nước dọa ko ở chỗ khác và Đen đã đáp lại. Bây giờ Trắng được bắt lại: hãy bắt quân đen có đánh dấu.',
+  'The board is different now, so retaking no longer repeats an earlier position. That is what a ko threat is for: a move elsewhere that the other side has to answer.':
+    'Bàn cờ đã khác, nên bắt lại không còn lặp lại thế cờ trước. Đó là mục đích của nước dọa ko: một nước đi chỗ khác mà đối phương buộc phải đáp.',
+  'The marked stone has one liberty left.': 'Quân có đánh dấu chỉ còn một khí.',
+  'Black to play. Make two eyes so the black group lives.':
+    'Đen đi. Hãy tạo hai mắt để nhóm quân đen sống.',
+  'The middle point splits the space into two separate eyes. White cannot play in either of them, so the group is alive.':
+    'Điểm giữa chia không gian thành hai mắt riêng biệt. Trắng không thể đi vào mắt nào, nên nhóm quân sống.',
+  'Divide the three empty points along the edge into two eyes.':
+    'Hãy chia ba điểm trống dọc cạnh bàn thành hai mắt.',
+  'A stone at the end leaves one two-point eye. White can play inside it and the group dies.':
+    'Quân ở đầu chỉ để lại một mắt hai điểm. Trắng có thể đi vào bên trong và nhóm quân chết.',
+  'Tap the black group that is alive (it has two eyes).':
+    'Chạm vào nhóm quân đen đang sống (có hai mắt).',
+  'The top group has two separate eyes. The bottom group has only one eye, so White can still capture it.':
+    'Nhóm phía trên có hai mắt riêng biệt. Nhóm phía dưới chỉ có một mắt, nên Trắng vẫn có thể bắt nó.',
+  'Look for the group with two separate empty points inside it.':
+    'Hãy tìm nhóm có hai điểm trống riêng biệt bên trong.',
+  "Count Black's area: its stones plus the empty points only Black touches.":
+    'Đếm diện tích của Đen: số quân cộng các điểm trống chỉ chạm vào quân Đen.',
+  'Each side counts its stones plus the empty points that only it touches.':
+    'Mỗi bên đếm số quân của mình cộng các điểm trống chỉ chạm vào quân của mình.',
+  'Count the black stones, then the empty points on Black’s side of the wall.':
+    'Hãy đếm quân đen, rồi đếm các điểm trống ở phía của Đen.',
+  'How many points of territory does Black have? (Empty points only Black touches.)':
+    'Đen có bao nhiêu điểm lãnh thổ? (Các điểm trống chỉ chạm vào quân Đen.)',
+  'Only the corner pocket is surrounded by Black alone. The big open area also touches a white stone, so it counts for nobody.':
+    'Chỉ có góc nhỏ là được riêng quân Đen bao quanh. Vùng trống lớn còn chạm vào một quân trắng nên không thuộc về ai.',
+  'Which empty region is closed in by black stones only?':
+    'Vùng trống nào chỉ được quân đen bao kín?',
+  'Who wins? Komi is 0.5.': 'Ai thắng? Komi là 0.5.',
+  'Komi decides close games: White gets extra points because Black moves first. The point in the middle touches both colours, so it counts for nobody.':
+    'Komi quyết định những ván sát nút: Trắng được cộng điểm vì Đen đi trước. Điểm ở giữa chạm cả hai màu nên không thuộc về ai.',
+  'Count both sides, then add the komi to White.': 'Hãy đếm cả hai bên, rồi cộng komi cho Trắng.',
+  'Black to play. Is it time to pass, or is there still a move? Make the best move.':
+    'Đen đi. Đã đến lúc bỏ lượt, hay vẫn còn nước đi? Hãy đi nước tốt nhất.',
+  'A white stone was still in atari. Capture it before you think about passing.':
+    'Vẫn còn một quân trắng đang bị atari. Hãy bắt nó trước khi nghĩ đến chuyện bỏ lượt.',
+  'Look for a stone with one liberty left.': 'Hãy tìm một quân chỉ còn một khí.',
+  'Black to play. Every empty point is already settled. Pass.':
+    'Đen đi. Mọi điểm trống đều đã ngã ngũ. Hãy bỏ lượt.',
+  'Nothing is left to gain, so Black passes. White passes too, and two passes in a row end the game. Now you count the score.':
+    'Không còn gì để giành thêm nên Đen bỏ lượt. Trắng cũng bỏ lượt, và hai lần bỏ lượt liên tiếp kết thúc ván cờ. Bây giờ bạn đếm điểm.',
+  'When nothing is left to gain, press Pass.': 'Khi không còn gì để giành thêm, hãy bấm Bỏ lượt.',
+  'Not quite. Every empty point touching the stone or group is one liberty: look at the rings. There are {n}.':
+    'Chưa đúng. Mỗi điểm trống chạm vào quân hoặc nhóm là một khí: hãy nhìn các vòng tròn. Có {n} khí.',
+  'Liberties: {n}.': 'Số khí: {n}.',
+  'Black has {stones} stones and {territory} empty points that only Black touches: {total} points.':
+    'Đen có {stones} quân và {territory} điểm trống chỉ chạm vào quân Đen: tổng cộng {total} điểm.',
+  'White has {stones} stones and {territory} empty points that only White touches: {total} points.':
+    'Trắng có {stones} quân và {territory} điểm trống chỉ chạm vào quân Trắng: tổng cộng {total} điểm.',
+  'Territory is the empty points that only one side touches. Black has {n}.':
+    'Lãnh thổ là các điểm trống chỉ một bên chạm tới. Đen có {n} điểm.',
+  'Black: {black} points. White: {white} + {komi} komi = {total}.':
+    'Đen: {black} điểm. Trắng: {white} + {komi} komi = {total}.',
+  'Not quite. Compare the totals, and remember that White adds komi.':
+    'Chưa đúng. Hãy so sánh tổng điểm, và nhớ rằng Trắng được cộng komi.',
+  'That is a {color} stone. Tap a {wanted} stone.':
+    'Đó là quân {color}. Hãy chạm vào quân {wanted}.',
+  'That group still has {n} liberties, so it is not in atari.':
+    'Nhóm này vẫn còn {n} khí, nên chưa bị atari.',
+  'This group does not have two separate eyes, so it can still be captured.':
+    'Nhóm này chưa có hai mắt riêng biệt, nên vẫn có thể bị bắt.',
+  'The group has two separate eyes: the opponent cannot play in either of them.':
+    'Nhóm này có hai mắt riêng biệt: đối thủ không thể đi vào mắt nào.',
+  'That does not capture anything. Look for a stone with one liberty left and play on that point.':
+    'Nước đó không bắt được quân nào. Hãy tìm quân chỉ còn một khí và đi vào điểm đó.',
+  'That captures a stone, but not the marked one.':
+    'Nước đó bắt được một quân, nhưng không phải quân có đánh dấu.',
+  'That leaves the group with {n} liberties. Atari means exactly one liberty left.':
+    'Nước đó để nhóm còn {n} khí. Atari nghĩa là chỉ còn đúng một khí.',
+  'The marked group still has only {n} liberty. Extend to a point that gives it more.':
+    'Nhóm có đánh dấu vẫn chỉ còn {n} khí. Hãy nối vào điểm giúp nó có nhiều khí hơn.',
+  'That does not give the group two separate eyes, so it can still be captured.':
+    'Nước đó chưa tạo cho nhóm hai mắt riêng biệt, nên nó vẫn có thể bị bắt.',
+  'You can play there. Look for the point where a stone would not be allowed.':
+    'Bạn được phép đi vào đó. Hãy tìm điểm mà đặt quân vào sẽ không được phép.',
+  'Not yet: there is still a good move on the board. Look again.':
+    'Chưa phải lúc: trên bàn vẫn còn một nước đi tốt. Hãy nhìn lại.',
+  'Nothing here is worth playing: every empty point is already settled. Pass instead.':
+    'Ở đây không còn nước nào đáng đi: mọi điểm trống đều đã ngã ngũ. Hãy bỏ lượt.',
+  'Tap the board point, or press Pass.': 'Hãy chạm vào một điểm trên bàn cờ, hoặc bấm Bỏ lượt.',
+  'The triangle marks the stone this exercise is about.':
+    'Hình tam giác đánh dấu quân mà bài tập này nói đến.',
+  'Tap the board to answer.': 'Chạm vào bàn cờ để trả lời.',
+  'Choose your answer': 'Chọn đáp án của bạn',
+  'Not quite': 'Chưa đúng',
+  'Hint: {hint}': 'Gợi ý: {hint}',
+  'The ringed points are the answer. Tap one to finish this step.':
+    'Các điểm có vòng tròn là đáp án. Hãy chạm vào một điểm để hoàn thành bước này.',
+  'Show a hint': 'Xem gợi ý',
+  'Learn to play': 'Học chơi cờ vây',
+  'Short steps, each one a small board with a goal. There is nothing to start or stop: just answer.':
+    'Các bước ngắn, mỗi bước là một bàn cờ nhỏ với một mục tiêu. Không cần bấm bắt đầu hay dừng: bạn chỉ cần trả lời.',
+  '{done} of {total} steps done': 'Đã xong {done}/{total} bước',
+  'Course progress': 'Tiến độ khóa học',
+  'Start the course': 'Bắt đầu khóa học',
+  'Continue the course': 'Tiếp tục khóa học',
+  'You finished the course. Well done!': 'Bạn đã hoàn thành khóa học. Làm tốt lắm!',
+  Lessons: 'Bài học',
+  '{done} of {total} steps': '{done}/{total} bước',
+  Done: 'Xong',
+  Lesson: 'Bài học',
+  'Lesson not found': 'Không tìm thấy bài học',
+  'Pick a lesson from the list.': 'Hãy chọn một bài học trong danh sách.',
+  'Step {n} of {total}': 'Bước {n}/{total}',
+  'Lesson progress': 'Tiến độ bài học',
+  'Next step': 'Bước tiếp theo',
+  'Next lesson: {title}': 'Bài tiếp theo: {title}',
+  'Practise with Capture Go': 'Luyện tập với Cờ vây bắt quân',
+  'Capture Go': 'Cờ vây bắt quân',
+  'Capture the other side first': 'Bắt quân đối phương trước',
+  'Take turns with the computer. A stone or group is captured when it has no liberties left. There is no scoring: the first side to capture the chosen number of stones wins. You play Black and move first.':
+    'Bạn và máy thay phiên nhau đi. Một quân hoặc một nhóm bị bắt khi không còn khí. Không tính điểm: bên nào bắt đủ số quân đã chọn trước sẽ thắng. Bạn cầm quân Đen và đi trước.',
+  'Stones to capture': 'Số quân cần bắt',
+  Play: 'Chơi',
+  'Games won: 5×5 {five} · 7×7 {seven}': 'Số ván thắng: 5×5 {five} · 7×7 {seven}',
+  'You win!': 'Bạn thắng!',
+  'The computer wins this time.': 'Lần này máy thắng.',
+  'A draw: nobody could capture enough.': 'Hòa: không bên nào bắt đủ quân.',
+  'Look for groups with one liberty left, and watch your own.':
+    'Hãy tìm các nhóm chỉ còn một khí, và chú ý nhóm của chính bạn.',
+  'Play again': 'Chơi lại',
+  'Change settings': 'Đổi thiết lập',
+  Hint: 'Gợi ý',
+  'Try the ringed point.': 'Hãy thử điểm có vòng tròn.',
+  'First to capture {n} stone wins.': 'Bên nào bắt đủ {n} quân trước sẽ thắng.',
+  'First to capture {n} stones wins.': 'Bên nào bắt đủ {n} quân trước sẽ thắng.',
+  '{count} games won': 'Đã thắng {count} ván',
+  'Count the score': 'Đếm điểm',
+  'Black wins by {margin} points': 'Đen thắng {margin} điểm',
+  'White wins by {margin} points': 'Trắng thắng {margin} điểm',
+  'Position {n} of {total}': 'Thế cờ {n}/{total}',
+  'Area scoring, komi {komi}. Who wins, and by how many points?':
+    'Tính theo diện tích, komi {komi}. Ai thắng và thắng bao nhiêu điểm?',
+  'Count each side: its stones plus the empty points only it touches. Points that touch both colours count for nobody. White also gets the komi.':
+    'Hãy đếm từng bên: số quân cộng các điểm trống chỉ chạm vào quân của bên đó. Điểm chạm cả hai màu không thuộc về ai. Trắng còn được cộng komi.',
+  'Count again: stones plus the empty points only one side touches, then add the komi to White.':
+    'Hãy đếm lại: số quân cộng các điểm trống chỉ một bên chạm tới, rồi cộng komi cho Trắng.',
+  'The count': 'Bảng đếm điểm',
+  '{n} points touch both colours and count for nobody.':
+    '{n} điểm chạm cả hai màu và không thuộc về ai.',
+  'Next position': 'Tình huống tiếp theo',
+  'Show the count': 'Xem cách đếm',
+  'Skip this one': 'Bỏ qua thế này',
+  "Today's practice": 'Luyện tập hôm nay',
+  'Next lesson step: {lesson}': 'Bước học tiếp theo: {lesson}',
+  'Continue learning': 'Tiếp tục học',
+  'Win a Capture Go game: {size}×{size} board, first to capture {n}.':
+    'Thắng một ván Cờ vây bắt quân: bàn {size}×{size}, bên nào bắt đủ {n} quân trước.',
+  'Play Capture Go': 'Chơi Cờ vây bắt quân',
+  'Count the score of a finished game: who wins?': 'Đếm điểm một ván đã kết thúc: ai thắng?',
+  'Start counting': 'Bắt đầu đếm',
+  'Solve the next life-and-death problem: {title}': 'Giải bài sống chết tiếp theo: {title}',
+  'Solve it': 'Giải bài này',
+  'You have done everything on the list. Play a full game against the computer.':
+    'Bạn đã làm hết mọi thứ trong danh sách. Hãy chơi một ván đầy đủ với máy.',
+  'Set up a game': 'Thiết lập ván cờ',
+  'Learn and practise': 'Học và luyện tập',
+  'Problems solved': 'Bài đã giải',
+  'Next unsolved: {title}': 'Bài chưa giải tiếp theo: {title}',
+  'Every problem is solved. Well done!': 'Bạn đã giải hết mọi bài. Làm tốt lắm!',
+  '{title} · {solved}/{total}': '{title} · {solved}/{total}',
 };

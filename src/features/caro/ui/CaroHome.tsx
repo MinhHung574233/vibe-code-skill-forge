@@ -16,6 +16,11 @@ import { getDb } from '@/db/boot';
 import { intlLocale, t } from '@/i18n/core';
 import { cn } from '@/utils/cn';
 import { clearDraft, loadDraft, loadFinishedGames, saveDraft } from '../data/caroRepository';
+import { CHAPTERS } from '../handbook/content';
+import { loadProgress } from '../handbook/progress';
+import { loadTactics, tierCounts } from '../tactics/progress';
+import { todaysPractice, type Practice } from '../tactics/todaysPractice';
+import { tierLabel } from '../tactics/text';
 import { LEVELS, type Level } from '../domain/ai/levels';
 import type { BoardSize } from '../domain/board';
 import { OBSTACLE_COUNTS, placeObstacles, type ObstacleCount } from '../domain/obstacles';
@@ -26,6 +31,7 @@ import { PRESETS, matchPreset, type PresetId } from '../domain/variant';
 import {
   CARO_HANDBOOK,
   CARO_PLAY,
+  CARO_TACTICS,
   isClassicVariant,
   levelLabel,
   levelNote,
@@ -46,6 +52,42 @@ const OUTCOME_TONE: Record<Outcome, BadgeTone> = {
   draw: 'neutral',
 };
 const RECENT_GAMES = 10;
+
+/** The Today's practice card: one suggested next step and the button that starts it. */
+function TodayCard({ practice, onGo }: { practice: Practice; onGo: () => void }) {
+  const chapter =
+    practice.kind === 'chapter' ? CHAPTERS.find((c) => c.id === practice.chapter) : undefined;
+  const title =
+    practice.kind === 'tactics'
+      ? t('Tactics: {level}', { level: tierLabel(practice.tier) })
+      : practice.kind === 'chapter'
+        ? t('Read: {chapter}', { chapter: t(chapter?.title ?? '') })
+        : t('Play a {level} game', { level: levelLabel(practice.level) });
+  const note =
+    practice.kind === 'tactics'
+      ? t('Solved {done} of {total}', { done: practice.solved, total: practice.total })
+      : practice.kind === 'chapter'
+        ? t(chapter?.summary ?? '')
+        : t('Try to beat the computer. Hint and Show threats are there if you need them.');
+  const action =
+    practice.kind === 'tactics'
+      ? t('Practise tactics')
+      : practice.kind === 'chapter'
+        ? t('Open the handbook')
+        : t('Start a game');
+  return (
+    <Card role="region" aria-labelledby="caro-today" className="mb-4">
+      <h2 id="caro-today" className="type-title-2">
+        {t("Today's practice")}
+      </h2>
+      <p className="mt-1 type-headline">{title}</p>
+      <p className="type-subhead text-muted">{note}</p>
+      <Button fullWidth className="mt-3" onClick={onGo}>
+        {action}
+      </Button>
+    </Card>
+  );
+}
 
 const percent = (rate: number | null): string =>
   rate === null ? '–' : `${Math.round(rate * 100)}%`;
@@ -113,6 +155,9 @@ export function CaroHome() {
   const draft = useLiveQuery(() => loadDraft(getDb()), []);
   const games = useLiveQuery(() => loadFinishedGames(getDb()), []);
   const stats = useMemo(() => (games ? computeStats(games) : undefined), [games]);
+  const [tactics] = useState(loadTactics);
+  const [handbook] = useState(loadProgress);
+  const practice = todaysPractice({ tactics, handbook, stats });
 
   const [level, setLevel] = useState<Level>('medium');
   const [size, setSize] = useState<BoardSize>(15);
@@ -168,6 +213,17 @@ export function CaroHome() {
 
   return (
     <Screen title={t('Caro')} back={{ to: '/practice', label: t('Practice') }}>
+      <TodayCard
+        practice={practice}
+        onGo={() =>
+          practice.kind === 'tactics'
+            ? void navigate(CARO_TACTICS)
+            : practice.kind === 'chapter'
+              ? void navigate(CARO_HANDBOOK)
+              : document.getElementById('caro-new')?.scrollIntoView?.({ block: 'start' })
+        }
+      />
+
       {draft && (
         <Card role="region" aria-labelledby="caro-resume" className="mb-4">
           <h2 id="caro-resume" className="type-title-2">
@@ -287,6 +343,19 @@ export function CaroHome() {
 
       <Section title={t('Learn')}>
         <ListRow
+          title={t('Tactics trainer')}
+          subtitle={`${t('Puzzles from real games, with a daily puzzle.')} ${t(
+            'Solved {done} of {total}',
+            {
+              done: tierCounts(tactics).reduce((n, c) => n + c.solved, 0),
+              total: tierCounts(tactics).reduce((n, c) => n + c.total, 0),
+            },
+          )}`}
+          icon="target"
+          iconColor="var(--accent)"
+          onClick={() => void navigate(CARO_TACTICS)}
+        />
+        <ListRow
           title={t('Caro handbook')}
           subtitle={t('Rules, shapes, winning combinations and exercises')}
           icon="book"
@@ -318,6 +387,12 @@ export function CaroHome() {
               </div>
             )}
           </Section>
+
+          {stats.assisted > 0 && (
+            <p className="mt-2 px-4 type-footnote text-muted">
+              {t('Games where you used Hint are kept in the list but not counted in your record.')}
+            </p>
+          )}
 
           {stats.total.played > 0 && (
             <>
@@ -356,32 +431,37 @@ export function CaroHome() {
                   );
                 })}
               </Section>
-
-              <Section title={t('Recent games')}>
-                {games.slice(0, RECENT_GAMES).map((game) => (
-                  <ListRow
-                    key={game.id}
-                    title={`${levelLabel(game.level)} · ${game.size}×${game.size}`}
-                    subtitle={[
-                      t('{count} moves', { count: game.moves }),
-                      ...(isClassicVariant(game)
-                        ? []
-                        : [
-                            variantLabel({
-                              size: game.size,
-                              rule: game.rule,
-                              obstacles: game.obstacles,
-                            }),
-                          ]),
-                      formatDay(game.endedAt),
-                    ].join(' · ')}
-                    accessory={
-                      <Badge tone={OUTCOME_TONE[game.outcome]}>{outcomeLabel(game.outcome)}</Badge>
-                    }
-                  />
-                ))}
-              </Section>
             </>
+          )}
+
+          {games.length > 0 && (
+            <Section title={t('Recent games')}>
+              {games.slice(0, RECENT_GAMES).map((game) => (
+                <ListRow
+                  key={game.id}
+                  title={`${levelLabel(game.level)} · ${game.size}×${game.size}`}
+                  subtitle={[
+                    t('{count} moves', { count: game.moves }),
+                    ...(isClassicVariant(game)
+                      ? []
+                      : [
+                          variantLabel({
+                            size: game.size,
+                            rule: game.rule,
+                            obstacles: game.obstacles,
+                          }),
+                        ]),
+                    formatDay(game.endedAt),
+                  ].join(' · ')}
+                  accessory={
+                    <span className="flex items-center gap-2">
+                      {game.assisted && <Badge>{t('Hint used')}</Badge>}
+                      <Badge tone={OUTCOME_TONE[game.outcome]}>{outcomeLabel(game.outcome)}</Badge>
+                    </span>
+                  }
+                />
+              ))}
+            </Section>
           )}
         </>
       )}

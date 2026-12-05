@@ -1,5 +1,6 @@
 import { Chess, type Color, type PieceSymbol, type Square } from 'chess.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -32,6 +33,7 @@ import {
   type MoveSuggestion,
 } from '../domain/coach';
 import { LEVEL_RATING, type Level } from '../domain/engine';
+import { openingById, openingUci, type Opening } from '../domain/openings';
 import {
   buildPgn,
   movesAfterUndo,
@@ -88,6 +90,8 @@ interface ActiveGame {
   undos: number;
   /** Learning mode: the engine grades each of the learner's moves; never rated. */
   coach: boolean;
+  /** Plies of an opening line the game started with (see `GameDraft.book`); absent for a normal game. */
+  book?: number;
   /** Graded moves of this game (coach games only); kept with the draft. */
   reviews: readonly MoveReview[];
   /** Set when the game is over but its result was not recorded yet (see `GameDraft.finished`). */
@@ -119,7 +123,18 @@ function signed(n: number): string {
   return `${n >= 0 ? '+' : ''}${n}`;
 }
 
+/** What the screen that linked here asks for (an opening to start from, or the coach switched on). */
+function startRequest(state: unknown): { opening: Opening | null; coach: boolean } {
+  const value =
+    typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+  const id = typeof value['openingId'] === 'string' ? value['openingId'] : undefined;
+  const opening = id ? (openingById(id) ?? null) : null;
+  return { opening, coach: opening !== null || value['coach'] === true };
+}
+
 export function PlayScreen() {
+  const location = useLocation();
+  const request = useMemo(() => startRequest(location.state), [location.state]);
   const [phase, setPhase] = useState<'loading' | 'setup' | 'playing'>('loading');
   const [draft, setDraft] = useState<GameDraft | null>(null);
   const [game, setGame] = useState<ActiveGame | null>(null);
@@ -155,18 +170,27 @@ export function PlayScreen() {
     setPhase('playing');
   };
 
-  const start = (level: Level, choice: ColorChoice, coach: boolean) => {
-    const color: Color = choice === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : choice;
+  const start = (level: Level, choice: ColorChoice, coach: boolean, opening: Opening | null) => {
+    // from an opening line the learner plays the side the line is for, and the line is already played
+    const color: Color = opening
+      ? opening.side
+      : choice === 'random'
+        ? Math.random() < 0.5
+          ? 'w'
+          : 'b'
+        : choice;
+    const book = opening ? openingUci(opening) : [];
     const startedAt = Date.now();
     setGame({
       id: newId(startedAt),
       startedAt,
       level,
       color,
-      moves: [],
+      moves: book,
       undos: 0,
       coach,
       reviews: [],
+      ...(book.length > 0 ? { book: book.length } : {}),
     });
     setPhase('playing');
   };
@@ -178,7 +202,15 @@ export function PlayScreen() {
           <Skeleton className="h-40 w-full rounded-2xl" />
         </div>
       )}
-      {phase === 'setup' && <Setup draft={draft} onResume={resume} onStart={start} />}
+      {phase === 'setup' && (
+        <Setup
+          draft={draft}
+          opening={request.opening}
+          coachDefault={request.coach}
+          onResume={resume}
+          onStart={start}
+        />
+      )}
       {phase === 'playing' && game && (
         <GameView
           key={game.id}
@@ -196,21 +228,33 @@ export function PlayScreen() {
 
 function Setup({
   draft,
+  opening,
+  coachDefault,
   onResume,
   onStart,
 }: {
   draft: GameDraft | null;
+  /** Start from the position after this opening line. */
+  opening: Opening | null;
+  /** A screen that linked here asked for the coach to be on (the choice is not remembered). */
+  coachDefault: boolean;
   onResume: (draft: GameDraft) => void;
-  onStart: (level: Level, color: ColorChoice, coach: boolean) => void;
+  onStart: (level: Level, color: ColorChoice, coach: boolean, opening: Opening | null) => void;
 }) {
-  const [level, setLevel] = useState<Level>('medium');
+  const [level, setLevel] = useState<Level>(opening ? 'hard' : 'medium');
   const [color, setColor] = useState<ColorChoice>('w');
-  const [coach, setCoach] = useCoachPref();
+  const [storedCoach, setStoredCoach] = useCoachPref();
+  const [asked, setAsked] = useState<boolean | null>(null);
+  const coach = asked ?? (coachDefault ? true : storedCoach);
+  const setCoach = (value: boolean) => {
+    setAsked(value);
+    setStoredCoach(value);
+  };
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const begin = () => {
     if (draft) setConfirmDiscard(true);
-    else onStart(level, color, coach);
+    else onStart(level, color, coach, opening);
   };
 
   return (
@@ -238,7 +282,15 @@ function Setup({
         </Card>
       )}
       <Card>
-        <h2 className="type-headline">{t('New game')}</h2>
+        <h2 className="type-headline">{opening ? t('Play this line') : t('New game')}</h2>
+        {opening && (
+          <p className="mt-1 type-subhead text-muted">
+            {t(
+              'The {name} is played for you first ({n} moves). Then you play on against the engine from that position.',
+              { name: t(opening.name), n: opening.moves.length },
+            )}
+          </p>
+        )}
         <div className="mt-3 space-y-4">
           <div>
             <p className="mb-2 type-subhead text-muted">{t('Engine level')}</p>
@@ -250,15 +302,21 @@ function Setup({
             />
             <p className="mt-2 type-footnote text-muted">{t(LEVEL_BLURB[level])}</p>
           </div>
-          <div>
-            <p className="mb-2 type-subhead text-muted">{t('You play')}</p>
-            <SegmentedControl
-              label={t('Your colour')}
-              options={COLOR_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
-              value={color}
-              onChange={setColor}
-            />
-          </div>
+          {opening ? (
+            <p className="type-subhead">
+              {t('You play {color}.', { color: sideName(opening.side) })}
+            </p>
+          ) : (
+            <div>
+              <p className="mb-2 type-subhead text-muted">{t('You play')}</p>
+              <SegmentedControl
+                label={t('Your colour')}
+                options={COLOR_OPTIONS.map((o) => ({ ...o, label: t(o.label) }))}
+                value={color}
+                onChange={setColor}
+              />
+            </div>
+          )}
           <div>
             <label className="flex min-h-[44px] cursor-pointer items-center gap-3 type-headline">
               <input
@@ -302,7 +360,7 @@ function Setup({
         destructive
         onConfirm={() => {
           setConfirmDiscard(false);
-          void clearGameDraft(getDb()).then(() => onStart(level, color, coach));
+          void clearGameDraft(getDb()).then(() => onStart(level, color, coach, opening));
         }}
         onCancel={() => setConfirmDiscard(false)}
       />
@@ -340,6 +398,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
   const moveListRef = useRef<HTMLOListElement>(null);
 
   const { moves, color, level, coach } = game;
+  const book = game.book ?? 0;
   const chess = useMemo(() => replay(moves) ?? new Chess(), [moves]);
   const end = useMemo(() => gameEnd(chess), [chess]);
   /** FEN before each move, then the current one last (the engine needs them for repetitions). */
@@ -356,7 +415,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
   const over = end.over || result !== null || saving || pending !== null;
   // In a coach game the engine waits until the learner's last move has been graded and, if it
   // was a poor one, until they chose to continue or take it back.
-  const gate = coach ? coachGate(card, moves.length) : 'open';
+  const gate = coach && moves.length > book ? coachGate(card, moves.length) : 'open';
   const cardPly = card?.ply ?? -1;
   // while it is the engine's turn in a live game, the search is running
   const thinking = !over && !humansTurn && error === null && gate === 'open';
@@ -387,6 +446,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
         color: game.color,
         moves: [...game.moves],
         undos: game.undos,
+        ...(game.book ? { book: game.book } : {}),
         ...(game.coach ? { coach: { reviews: [...game.reviews] } } : {}),
       },
       Date.now(),
@@ -419,6 +479,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
             color: finalGame.color,
             moves: [...finalGame.moves],
             undos: finalGame.undos,
+            ...(finalGame.book ? { book: finalGame.book } : {}),
             ...(finalGame.coach ? { coach: { reviews: [...finalGame.reviews] } } : {}),
             finished: how,
           },
@@ -430,7 +491,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
             reason: how.reason,
             moves: finalGame.moves,
             pgn,
-            playerMoves: playerMoveCount(finalGame.moves, finalGame.color),
+            playerMoves: playerMoveCount(finalGame.moves, finalGame.color, finalGame.book ?? 0),
             undos: finalGame.undos,
             startedAt: finalGame.startedAt,
             endedAt: how.endedAt,
@@ -501,7 +562,8 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
 
   // coach: grade the learner's move off the main thread
   useEffect(() => {
-    if (!coach || over || humansTurn || moves.length === 0) return;
+    // the opening line that started the game is never graded
+    if (!coach || over || humansTurn || moves.length <= book) return;
     const ply = moves.length - 1;
     if (cardPly === ply) return;
     const client = clientRef.current;
@@ -526,7 +588,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
     return () => {
       cancelled = true;
     };
-  }, [coach, over, humansTurn, moves, positions, cardPly]);
+  }, [coach, over, humansTurn, moves, positions, cardPly, book]);
 
   // the engine's turn: search off the main thread, then play the reply if nothing changed
   useEffect(() => {
@@ -566,7 +628,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
   };
 
   const undo = () => {
-    const next = movesAfterUndo(moves, color);
+    const next = movesAfterUndo(moves, color, book);
     if (!next) return;
     setGame((g) => ({
       ...g,
@@ -604,7 +666,7 @@ function GameView({ initial, onNewGame }: { initial: ActiveGame; onNewGame: () =
   const mine = color === 'w' ? captured.byWhite : captured.byBlack;
   const theirs = color === 'w' ? captured.byBlack : captured.byWhite;
   const myLead = color === 'w' ? lead : -lead;
-  const canUndo = !over && !thinking && movesAfterUndo(moves, color) !== null;
+  const canUndo = !over && !thinking && movesAfterUndo(moves, color, book) !== null;
 
   let status = humansTurn ? t('Your move') : t('Engine is thinking…');
   if (!over && chess.inCheck()) {

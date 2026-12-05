@@ -11,6 +11,7 @@ export const ACTIVITY_TYPES = [
   'daily_challenge',
   'game_session', // a finished board-game match (Caro, Chess, Go)
   'tools_lesson', // Developer Tools lesson
+  'growth_lesson', // Career Growth lesson
 ] as const;
 
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
@@ -28,6 +29,7 @@ export const DEFAULT_XP_RULES: Readonly<Record<ActivityType, number>> = {
   daily_challenge: 50,
   game_session: 15,
   tools_lesson: 20,
+  growth_lesson: 25,
 };
 
 export const ACTIVITY_LABELS: Readonly<Record<ActivityType, string>> = {
@@ -39,6 +41,7 @@ export const ACTIVITY_LABELS: Readonly<Record<ActivityType, string>> = {
   daily_challenge: 'Daily challenge',
   game_session: 'Game',
   tools_lesson: 'Developer Tools lesson',
+  growth_lesson: 'Career lesson',
 };
 
 /** Module id used for sessions that do not belong to one of the seven modules. */

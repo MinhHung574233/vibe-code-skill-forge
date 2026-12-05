@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router';
 import { Icon } from '@/components/Icon';
 import { t } from '@/i18n/core';
+import { useAutoPracticeTime } from '@/features/training/ui/useAutoPracticeTime';
 import { cn } from '@/utils/cn';
 import { StatusBanners } from './StatusBanners';
 import { TABS } from './tabs';
@@ -10,6 +11,7 @@ import { TABS } from './tabs';
  * the page itself never rubber-bands in standalone mode. Safe areas are handled with env().
  */
 export function TabLayout() {
+  useAutoPracticeTime(); // practice time in a module is counted without pressing anything
   return (
     <div className="fixed inset-0 flex flex-col bg-bg text-text">
       <StatusBanners />

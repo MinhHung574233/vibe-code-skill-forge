@@ -3,6 +3,7 @@ import { ShellScreen } from '@/components/ShellScreen';
 import { DashboardScreen } from '@/features/dashboard/ui/DashboardScreen';
 import { PracticeScreen } from '@/features/practice/ui/PracticeScreen';
 import { ProgressScreen } from '@/features/progress/ui/ProgressScreen';
+import { WisdomScreen } from '@/features/wisdom/ui/WisdomScreen';
 import { SettingsScreen } from '@/features/settings/ui/SettingsScreen';
 import { SkillDetailScreen } from '@/features/skills/ui/SkillDetailScreen';
 import { SkillsScreen } from '@/features/skills/ui/SkillsScreen';
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <DashboardScreen /> },
       { path: 'skills', element: <SkillsScreen /> },
       { path: 'skills/:id', element: <SkillDetailScreen /> },
+      { path: 'wisdom', element: <WisdomScreen /> },
       { path: 'practice', element: <PracticeScreen /> },
       { path: 'practice/session', element: <SessionScreen /> },
       {
@@ -47,6 +49,13 @@ export const routes: RouteObject[] = [
         lazy: async () => {
           const { ToolsModule } = await import('@/features/tools/ui/ToolsModule');
           return { Component: ToolsModule };
+        },
+      },
+      {
+        path: 'practice/growth/*',
+        lazy: async () => {
+          const { GrowthModule } = await import('@/features/growth/ui/GrowthModule');
+          return { Component: GrowthModule };
         },
       },
       {

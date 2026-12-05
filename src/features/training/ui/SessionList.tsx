@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { isAutoSessionId } from '@/core/training/activeTime';
 import { ACTIVITY_LABELS, isActivityType } from '@/core/training/config';
 import { formatMinutes } from '@/core/training/analytics';
 import { t } from '@/i18n/core';
@@ -58,6 +59,7 @@ export function SessionList({ sessions, skillNames, today, deletable = false }: 
                 )}
               </div>
               {s.source === 'manual' && <Badge>{t('Logged')}</Badge>}
+              {isAutoSessionId(s.id) && <Badge>{t('Counted automatically')}</Badge>}
               {deletable && s.activityType === 'practice_session' && (
                 <Button
                   variant="ghost"

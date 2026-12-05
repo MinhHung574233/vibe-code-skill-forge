@@ -8,6 +8,7 @@ import {
   type RatingState,
   type RatingUpdate,
 } from '../domain/rating';
+import type { PracticeData } from '../domain/practice';
 import { puzzleStreakDays, tally, type GameTally } from '../domain/stats';
 
 export const PUZZLE_RATING_KEY = 'chess-puzzle';
@@ -49,13 +50,17 @@ async function applyRating(
  */
 export const OPENING_ID_PREFIX = 'opening:';
 
+/** Training-position progress is stored the same way, under ids that start with this prefix. */
+export const POSITION_ID_PREFIX = 'position:';
+
+const isPuzzleRow = (row: PuzzleProgressRow): boolean =>
+  !row.puzzleId.startsWith(OPENING_ID_PREFIX) && !row.puzzleId.startsWith(POSITION_ID_PREFIX);
+
 export async function loadPuzzleProgress(
   db: SkillForgeDB,
 ): Promise<Map<string, PuzzleProgressRow>> {
   const rows = await db.puzzleProgress.where('game').equals('chess').toArray();
-  return new Map(
-    rows.filter((r) => !r.puzzleId.startsWith(OPENING_ID_PREFIX)).map((r) => [r.puzzleId, r]),
-  );
+  return new Map(rows.filter(isPuzzleRow).map((r) => [r.puzzleId, r]));
 }
 
 /** What is known about one opening line: finished at least once, how often, and how cleanly. */
@@ -122,6 +127,78 @@ export async function recordOpeningRun(
     };
     await db.puzzleProgress.put(row);
     return toOpeningProgress(row);
+  });
+}
+
+/** What is known about one training position: solved at least once, how often, how efficiently. */
+export interface PositionProgress {
+  positionId: string;
+  /** Times the goal was reached. */
+  completions: number;
+  firstCompletedAt: number;
+  lastCompletedAt: number;
+  /** Fewest moves of the learner in a successful attempt. */
+  bestMoves: number;
+  /** Moves of the learner in the most recent successful attempt. */
+  lastMoves: number;
+}
+
+/** The stored shape: a `PuzzleProgressRow` plus two extra counters (backups keep unknown fields). */
+interface PositionProgressRow extends PuzzleProgressRow {
+  bestMoves?: number;
+  lastMoves?: number;
+}
+
+function toPositionProgress(row: PositionProgressRow): PositionProgress {
+  const last = Math.max(1, Math.floor(row.lastMoves ?? 1));
+  return {
+    positionId: row.puzzleId.slice(POSITION_ID_PREFIX.length),
+    completions: row.attempts,
+    firstCompletedAt: row.solvedAt ?? row.lastAttemptAt,
+    lastCompletedAt: row.lastAttemptAt,
+    bestMoves: Math.max(1, Math.floor(row.bestMoves ?? last)),
+    lastMoves: last,
+  };
+}
+
+/** Completed training positions by position id. */
+export async function loadPositionProgress(
+  db: SkillForgeDB,
+): Promise<Map<string, PositionProgress>> {
+  const rows = await db.puzzleProgress.where('game').equals('chess').toArray();
+  const progress = rows
+    .filter((r) => r.puzzleId.startsWith(POSITION_ID_PREFIX) && r.solved === 1)
+    .map((r) => toPositionProgress(r));
+  return new Map(progress.map((p) => [p.positionId, p]));
+}
+
+/**
+ * Notes one successful attempt at a training position (`moves` = moves the learner used). Puzzle
+ * ratings, the play rating and the training sessions are not touched.
+ */
+export async function recordPositionRun(
+  db: SkillForgeDB,
+  positionId: string,
+  moves: number,
+  now: number,
+): Promise<PositionProgress> {
+  const key = `${POSITION_ID_PREFIX}${positionId}`;
+  const used = Math.max(1, Math.floor(moves));
+  return db.transaction('rw', db.puzzleProgress, async () => {
+    const before = await db.puzzleProgress.get(key);
+    const prev = before ? toPositionProgress(before) : null;
+    const row: PositionProgressRow = {
+      puzzleId: key,
+      game: 'chess',
+      solved: 1,
+      attempts: (before?.attempts ?? 0) + 1,
+      lastAttemptAt: now,
+      solvedAt: before?.solvedAt ?? now,
+      bestMoves: prev ? Math.min(prev.bestMoves, used) : used,
+      lastMoves: used,
+    };
+    await db.puzzleProgress.put(row);
+    return toPositionProgress(row);
   });
 }
 
@@ -197,6 +274,11 @@ const GameDraftSchema = z.object({
   /** UCI moves from the standard start position. */
   moves: z.array(z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/)),
   undos: z.number().int().nonnegative().default(0),
+  /**
+   * Present when the game started from an opening line: the first `book` moves are the line, played
+   * for the learner. They are never graded, taken back, or counted as the learner's own moves.
+   */
+  book: z.number().int().positive().optional(),
   /** Present only for coach games (learning mode: take-backs allowed, never rated). */
   coach: z.object({ reviews: z.array(MoveReviewSchema).default([]) }).optional(),
   /**
@@ -334,16 +416,21 @@ export interface ChessSummary {
   games: GameTally;
   draft: GameDraft | null;
   solvedIds: ReadonlySet<string>;
+  /** What the learner has done in each kind of practice, for the "Today's practice" card. */
+  practice: PracticeData;
 }
 
 export async function loadChessSummary(db: SkillForgeDB, now: number): Promise<ChessSummary> {
-  const [ratings, progress, records, draft] = await Promise.all([
+  const [ratings, progress, records, draft, openings, positions] = await Promise.all([
     loadRatings(db),
     loadPuzzleProgress(db),
     db.gameRecords.where('game').equals('chess').toArray(),
     loadGameDraft(db),
+    loadOpeningProgress(db),
+    loadPositionProgress(db),
   ]);
   const solved = [...progress.values()].filter((p) => p.solved === 1);
+  const latest = (times: Iterable<number>) => Math.max(0, ...times);
   return {
     ratings,
     puzzlesSolved: solved.length,
@@ -355,5 +442,15 @@ export async function loadChessSummary(db: SkillForgeDB, now: number): Promise<C
     games: tally(records.filter((r) => r.details?.['coached'] !== true).map((r) => r.result)),
     draft,
     solvedIds: new Set(solved.map((p) => p.puzzleId)),
+    practice: {
+      completedOpenings: new Set(openings.keys()),
+      completedPositions: new Set(positions.keys()),
+      solvedPuzzleIds: new Set(solved.map((p) => p.puzzleId)),
+      attemptedPuzzleIds: new Set(progress.keys()),
+      lastOpeningAt: latest([...openings.values()].map((o) => o.lastCompletedAt)),
+      lastPositionAt: latest([...positions.values()].map((p) => p.lastCompletedAt)),
+      lastPuzzleAt: latest([...progress.values()].map((p) => p.lastAttemptAt)),
+      lastGameAt: latest(records.map((r) => r.endedAt)),
+    },
   };
 }

@@ -78,6 +78,9 @@ export const shell: Record<string, string> = {
   Training: 'Luyện tập',
   'Your goal appears on the Home screen. The streak rule decides which days count towards your streak.':
     'Mục tiêu của bạn hiển thị ở màn hình Trang chủ. Quy tắc chuỗi ngày quyết định những ngày nào được tính vào chuỗi.',
+  'Count practice time automatically': 'Tự động tính thời gian luyện tập',
+  'Counts the time you are actively practising in a module. Nothing to start or stop. Idle time and time with the app in the background are not counted, and nothing leaves this device.':
+    'Tính thời gian bạn thực sự luyện tập trong một module. Không cần bấm bắt đầu hay dừng. Thời gian không thao tác và thời gian ứng dụng chạy nền không được tính, và không có gì rời khỏi thiết bị này.',
   'Daily goal': 'Mục tiêu mỗi ngày',
   'daily goal': 'mục tiêu mỗi ngày',
   'Minutes per day': 'Số phút mỗi ngày',

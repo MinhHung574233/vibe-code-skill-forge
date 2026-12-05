@@ -9,10 +9,12 @@ import {
   loadChessSummary,
   loadGameDraft,
   loadOpeningProgress,
+  loadPositionProgress,
   loadPuzzleProgress,
   loadRatings,
   recordFinishedGame,
   recordOpeningRun,
+  recordPositionRun,
   recordPuzzleOutcome,
   saveGameDraft,
   type FinishedGame,
@@ -330,5 +332,95 @@ describe('opening progress', () => {
       completions: 2,
       bestMistakes: 0,
     });
+  });
+});
+
+describe('training position progress', () => {
+  it('stores successful runs in puzzleProgress and keeps the best move count', async () => {
+    expect((await loadPositionProgress(db)).size).toBe(0);
+    await recordPositionRun(db, 'queen-mate', 12, T0);
+    await recordPositionRun(db, 'queen-mate', 9, T0 + 1000);
+    const last = await recordPositionRun(db, 'queen-mate', 11, T0 + 2000);
+    expect(last).toEqual({
+      positionId: 'queen-mate',
+      completions: 3,
+      firstCompletedAt: T0,
+      lastCompletedAt: T0 + 2000,
+      bestMoves: 9,
+      lastMoves: 11,
+    });
+    expect(await db.puzzleProgress.get('position:queen-mate')).toMatchObject({
+      game: 'chess',
+      solved: 1,
+      attempts: 3,
+      bestMoves: 9,
+    });
+    expect((await loadPositionProgress(db)).get('queen-mate')).toEqual(last);
+  });
+
+  it('leaves puzzle statistics, ratings, openings and sessions untouched', async () => {
+    await recordPuzzleOutcome(db, outcome({ puzzleId: 'p-a' }));
+    await recordOpeningRun(db, 'french', 0, T0);
+    const before = await loadChessSummary(db, T0 + DAY);
+    await recordPositionRun(db, 'rook-mate', 20, T0 + 10);
+    const after = await loadChessSummary(db, T0 + DAY);
+    expect(after.puzzlesSolved).toBe(before.puzzlesSolved);
+    expect(after.puzzleStreakDays).toBe(before.puzzleStreakDays);
+    expect(after.solvedIds).toEqual(before.solvedIds);
+    expect(after.ratings).toEqual(before.ratings);
+    expect([...(await loadPuzzleProgress(db)).keys()]).toEqual(['p-a']);
+    expect([...(await loadOpeningProgress(db)).keys()]).toEqual(['french']);
+    expect(await db.sessions.count()).toBe(0);
+    expect(await db.xpLedger.count()).toBe(0);
+    expect(after.practice.completedPositions).toEqual(new Set(['rook-mate']));
+    expect(after.practice.lastPositionAt).toBe(T0 + 10);
+  });
+
+  it('reads a row without the extra counters', async () => {
+    await db.puzzleProgress.put({
+      puzzleId: 'position:two-rooks',
+      game: 'chess',
+      solved: 1,
+      attempts: 1,
+      lastAttemptAt: T0,
+      solvedAt: T0,
+    });
+    expect((await loadPositionProgress(db)).get('two-rooks')).toMatchObject({
+      completions: 1,
+      bestMoves: 1,
+    });
+  });
+});
+
+describe('the practice summary', () => {
+  it('gathers what was done and when, for the suggestion', async () => {
+    await recordPuzzleOutcome(db, outcome({ puzzleId: 'p-a', now: T0 }));
+    await recordPuzzleOutcome(
+      db,
+      outcome({ puzzleId: 'p-b', solved: false, clean: false, now: T0 + 5 }),
+    );
+    await recordOpeningRun(db, 'italian', 0, T0 + 20);
+    const { practice } = await loadChessSummary(db, T0 + DAY);
+    expect(practice.solvedPuzzleIds).toEqual(new Set(['p-a']));
+    expect(practice.attemptedPuzzleIds).toEqual(new Set(['p-a', 'p-b']));
+    expect(practice.completedOpenings).toEqual(new Set(['italian']));
+    expect(practice.lastPuzzleAt).toBe(T0 + 5);
+    expect(practice.lastOpeningAt).toBe(T0 + 20);
+    expect(practice.lastPositionAt).toBe(0);
+    expect(practice.lastGameAt).toBe(0);
+  });
+
+  it('keeps the opening-start marker with a saved game', async () => {
+    const draft = {
+      id: 'g',
+      startedAt: T0,
+      level: 'hard' as const,
+      color: 'w' as const,
+      moves: ['e2e4', 'e7e5'],
+      undos: 0,
+      book: 2,
+    };
+    await saveGameDraft(db, draft, T0);
+    expect(await loadGameDraft(db)).toEqual(draft);
   });
 });

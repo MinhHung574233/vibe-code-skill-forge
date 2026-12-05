@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { BarChart } from '@/components/BarChart';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -11,6 +12,10 @@ import { t } from '@/i18n/core';
 import { SessionCompleteSheet } from '@/features/training/ui/SessionCompleteSheet';
 import { applyScramble } from '../domain/cube';
 import { generateScramble } from '../domain/scramble';
+import { MoveText } from '../lab/MoveText';
+import { COURSE_CHAPTERS } from '../learn/chapters';
+import { ROADMAP_PATH, TRAIN_PATH } from '../train/paths';
+import { nextChapterId, readCompleted } from '../learn/courseProgress';
 import {
   averageOf,
   bestAverageOf,
@@ -74,6 +79,16 @@ export function RubikHome() {
     [all],
   );
 
+  const [course] = useState(() => {
+    const completed = readCompleted();
+    const done = COURSE_CHAPTERS.filter((c) => completed.has(c.id)).length;
+    const nextId = nextChapterId(
+      COURSE_CHAPTERS.map((c) => c.id),
+      completed,
+    );
+    return { done, next: COURSE_CHAPTERS.find((c) => c.id === nextId) };
+  });
+
   const toggleInspection = () => {
     const next = !inspection;
     setInspection(next);
@@ -103,15 +118,49 @@ export function RubikHome() {
 
   return (
     <Screen title={t('Rubik’s Cube')} back={moduleBack}>
+      <Card className="mb-4 border-accent">
+        <h2 className="type-headline">
+          {course.done === 0 ? t('New to the cube? Start here') : t('Keep learning')}
+        </h2>
+        <p className="mt-1 type-subhead text-muted">
+          {course.done === 0
+            ? t(
+                'A friendly course from your first turn to a full solve, with a cube you can play with. You do not need to know anything yet.',
+              )
+            : course.next
+              ? t('Next up: {title}', { title: t(course.next.title) })
+              : t('You have finished every chapter. Well done!')}
+        </p>
+        <Link
+          to="/practice/rubik/learn"
+          className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-accent px-5 type-headline text-on-accent active:opacity-80"
+        >
+          {course.done === 0 ? t('Start the course') : t('Open the course')}
+        </Link>
+      </Card>
+
+      <Section title={t('Get faster')}>
+        <ListRow
+          title={t('Road to fast solving')}
+          subtitle={t('Where you are now and what to practise next')}
+          icon="target"
+          to={ROADMAP_PATH}
+        />
+        <ListRow
+          title={t('Training drills')}
+          subtitle={t('Recognise cases, recall algorithms, last layer and cross practice')}
+          icon="bolt"
+          to={TRAIN_PATH}
+        />
+      </Section>
+
       <Card>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="type-footnote font-medium uppercase tracking-wide text-muted">
               {t('Scramble')}
             </h2>
-            <p className="mt-1 break-words font-mono type-body" aria-label={t('Scramble moves')}>
-              {scramble}
-            </p>
+            <MoveText moves={scramble} label={t('Scramble moves')} help className="mt-1" />
           </div>
         </div>
         {cube && (
@@ -239,6 +288,12 @@ export function RubikHome() {
       )}
 
       <Section title={t('More')}>
+        <ListRow
+          title={t('Cube lab')}
+          subtitle={t('A cube you can turn, undo and scramble')}
+          icon="cube"
+          to="/practice/rubik/lab"
+        />
         <ListRow
           title={t('Solve history')}
           subtitle={t('Every solve, with penalties')}

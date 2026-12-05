@@ -3,7 +3,7 @@ import { ICON_NAMES } from '@/components/Icon';
 import { MODULES } from './registry';
 
 describe('module registry', () => {
-  it('lists the seven modules in roadmap order with unique ids', () => {
+  it('lists the eight modules in roadmap order with unique ids', () => {
     expect(MODULES.map((m) => m.id)).toEqual([
       'rubik',
       'english',
@@ -12,8 +12,9 @@ describe('module registry', () => {
       'caro',
       'chess',
       'go',
+      'growth',
     ]);
-    expect(new Set(MODULES.map((m) => m.id)).size).toBe(7);
+    expect(new Set(MODULES.map((m) => m.id)).size).toBe(8);
   });
 
   it('gives every module a real icon, a hex identity colour and a milestone', () => {
@@ -32,7 +33,7 @@ describe('module registry', () => {
     }
   });
 
-  it('all seven modules are built', () => {
-    expect(MODULES.filter((m) => m.status === 'available')).toHaveLength(7);
+  it('all eight modules are built', () => {
+    expect(MODULES.filter((m) => m.status === 'available')).toHaveLength(8);
   });
 });

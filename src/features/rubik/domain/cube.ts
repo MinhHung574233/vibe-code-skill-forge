@@ -115,6 +115,21 @@ export function parseAlgorithm(text: string): Move[] | null {
   return moves;
 }
 
+/**
+ * How a move turns the cube, for drawing it: the axis (0 x, 1 y, 2 z), the layers that move
+ * (coordinate values along the axis) and the signed number of +90° turns about the positive axis.
+ * Null for a name that is not a move.
+ */
+export function turnOf(move: Move): {
+  axis: 0 | 1 | 2;
+  layers: readonly number[];
+  quarterTurns: number;
+} | null {
+  const spec = TURNS[move.name];
+  if (!spec) return null;
+  return { axis: spec.axis, layers: spec.layers, quarterTurns: spec.sign * move.amount };
+}
+
 export function applyMove(cube: Cube, move: Move): Cube {
   const spec = TURNS[move.name];
   if (!spec) throw new Error(`Unknown move ${move.name}`);

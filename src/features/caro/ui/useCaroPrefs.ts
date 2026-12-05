@@ -28,6 +28,28 @@ export function useConfirmMoves(): [boolean, (value: boolean) => void] {
   return [confirm, update];
 }
 
+const THREATS_KEY = 'caro-show-threats';
+
+/** "Show threats" is remembered on this device (off until the person turns it on). */
+export function useShowThreats(): [boolean, (value: boolean) => void] {
+  const [show, setShow] = useState(() => {
+    try {
+      return window.localStorage.getItem(THREATS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const update = useCallback((value: boolean) => {
+    setShow(value);
+    try {
+      window.localStorage.setItem(THREATS_KEY, value ? '1' : '0');
+    } catch {
+      // Not persisted; the choice still applies to this visit.
+    }
+  }, []);
+  return [show, update];
+}
+
 /** One engine client per game screen; its worker is stopped when the screen goes away. */
 export function useAiClient(): AiClient {
   const [client] = useState(createAiClient);

@@ -12,7 +12,6 @@ export const english: Record<string, string> = {
   '{due} to review, {n} new word.': '{due} thẻ cần ôn, {n} từ mới.',
   '{due} to review, {n} new words.': '{due} thẻ cần ôn, {n} từ mới.',
   'Start review': 'Bắt đầu ôn tập',
-  'Nothing to review': 'Không có gì để ôn',
   Learned: 'Đã thuộc',
   'recalled 3 times': 'nhớ đúng 3 lần',
   Seen: 'Đã xem',
@@ -87,6 +86,85 @@ export const english: Record<string, string> = {
   '{n} of {total} words': '{n}/{total} từ',
   New: 'Mới',
   Learning: 'Đang học',
+
+  // ---- Home: what to do next, practice modes ----
+  'Practise weak words': 'Luyện các từ yếu',
+  'Play a speed round': 'Chơi vòng tốc độ',
+  'Keep your memory sharp with a quick round.': 'Giữ trí nhớ sắc bén bằng một vòng luyện nhanh.',
+  'Strengthen the {n} word you find hard.': 'Củng cố {n} từ bạn thấy khó.',
+  'Strengthen the {n} words you find hard.': 'Củng cố {n} từ bạn thấy khó.',
+  'New here? Learn today’s words first, then try the practice modes below.':
+    'Mới bắt đầu? Hãy học các từ của hôm nay trước, rồi thử các chế độ luyện tập bên dưới.',
+  'Practice modes': 'Chế độ luyện tập',
+  'Practice modes never change your review schedule.':
+    'Các chế độ luyện tập không bao giờ thay đổi lịch ôn tập của bạn.',
+  'Listening is hidden because this device cannot speak words aloud. Practice modes never change your review schedule.':
+    'Chế độ Nghe bị ẩn vì thiết bị này không thể đọc to từ vựng. Các chế độ luyện tập không bao giờ thay đổi lịch ôn tập của bạn.',
+  'Fill the blank': 'Điền vào chỗ trống',
+  'Pick the missing word in an example sentence.': 'Chọn từ còn thiếu trong câu ví dụ.',
+  Spelling: 'Chính tả',
+  'Read the meaning, then type the term.': 'Đọc nghĩa, rồi gõ thuật ngữ.',
+  Listening: 'Nghe',
+  'Hear a word, then pick it.': 'Nghe một từ, rồi chọn từ đó.',
+  'Meaning match': 'Ghép nghĩa',
+  'English to Vietnamese and back.': 'Từ tiếng Anh sang tiếng Việt và ngược lại.',
+  'Speed round': 'Vòng tốc độ',
+  '20 mixed questions. Right answers move on by themselves.':
+    '20 câu hỏi xen kẽ. Trả lời đúng sẽ tự chuyển câu.',
+  'Weak words': 'Từ yếu',
+  'Opens after you forget or find a word hard in a review.':
+    'Mở ra sau khi bạn quên hoặc thấy một từ khó khi ôn tập.',
+  'Practise the words you forget most.': 'Luyện những từ bạn hay quên nhất.',
+
+  // ---- Practice runs ----
+  'Practice progress': 'Tiến độ luyện tập',
+  'Choose the word that fits the blank.': 'Chọn từ điền vừa chỗ trống.',
+  'Listen, then choose the word you heard.': 'Hãy nghe, rồi chọn từ bạn vừa nghe.',
+  'Listen, then choose its Vietnamese meaning.': 'Hãy nghe, rồi chọn nghĩa tiếng Việt của từ đó.',
+  'Choose the Vietnamese meaning of this word.': 'Chọn nghĩa tiếng Việt của từ này.',
+  'Choose the English term for this Vietnamese meaning.':
+    'Chọn thuật ngữ tiếng Anh cho nghĩa tiếng Việt này.',
+  'Play the word': 'Phát âm từ này',
+  'The word may appear in a different form, such as a plural or past tense.':
+    'Từ có thể xuất hiện ở dạng khác, ví dụ số nhiều hoặc thì quá khứ.',
+  'Correct!': 'Chính xác!',
+  'Not quite. The answer is “{answer}”.': 'Chưa đúng. Đáp án là “{answer}”.',
+  'Meaning: ': 'Nghĩa: ',
+  'In Vietnamese: ': 'Tiếng Việt: ',
+  'Type the English term for this meaning.': 'Gõ thuật ngữ tiếng Anh cho nghĩa này.',
+  'Listen to the word': 'Nghe từ này',
+  'Your spelling': 'Cách viết của bạn',
+  Check: 'Kiểm tra',
+  'Show me': 'Cho tôi xem',
+  'What you typed': 'Điều bạn đã gõ',
+  'Type your answer first.': 'Hãy gõ câu trả lời trước.',
+  'Letter {n} is not right. Check the marked letter and try again.':
+    'Chữ cái thứ {n} chưa đúng. Hãy xem chữ cái được đánh dấu và thử lại.',
+  'Good so far, but the word is longer. It has {n} letters.':
+    'Đến đây vẫn đúng, nhưng từ này dài hơn. Từ có {n} chữ cái.',
+  'Too many letters. The word has {n} letters.': 'Thừa chữ cái. Từ này có {n} chữ cái.',
+  'Right, after a retry. This one does not score.':
+    'Đúng, sau khi thử lại. Câu này không được tính điểm.',
+  'The answer is “{answer}”.': 'Đáp án là “{answer}”.',
+  'New best!': 'Kỷ lục mới!',
+  'Best: {correct} of {total}': 'Tốt nhất: {correct}/{total}',
+  'Best streak: {n}': 'Chuỗi đúng dài nhất: {n}',
+  'Practice only: this does not change your review schedule.':
+    'Chỉ để luyện tập: không thay đổi lịch ôn tập của bạn.',
+  'Words to look at again': 'Từ cần xem lại',
+  'No misses. Every answer was right.': 'Không sai câu nào. Tất cả đều đúng.',
+  'Add to review': 'Thêm vào ôn tập',
+  'Add “{term}” to review': 'Thêm “{term}” vào ôn tập',
+  'Added to your review queue.': 'Đã thêm vào hàng đợi ôn tập của bạn.',
+  'Already in your review queue.': 'Đã có trong hàng đợi ôn tập của bạn.',
+  'Could not add the word. Try again.': 'Không thể thêm từ này. Hãy thử lại.',
+  'Practise again': 'Luyện tập lại',
+  'Listening is not available': 'Chế độ Nghe không khả dụng',
+  'This device has no text-to-speech voice, so spoken words cannot be played. The other practice modes still work.':
+    'Thiết bị này không có giọng đọc, nên không thể phát âm từ. Các chế độ luyện tập khác vẫn dùng được.',
+  'No weak words yet': 'Chưa có từ yếu nào',
+  'Words you forget or find hard in your reviews will show up here. Do a review first.':
+    'Những từ bạn quên hoặc thấy khó khi ôn tập sẽ hiện ở đây. Hãy ôn tập trước.',
 
   // ---- Topic labels ----
   Programming: 'Lập trình',

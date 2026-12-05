@@ -16,6 +16,8 @@ export interface FinishedGame {
   /** How many blocked squares the board had. */
   obstacles: number;
   moves: number;
+  /** The Hint button was used: the game is kept in the history but not counted in the record. */
+  assisted?: boolean;
 }
 
 export interface Tally {
@@ -54,6 +56,8 @@ export interface CaroStats {
   /** Consecutive wins ending at the most recent game (a draw or loss resets it). */
   winStreak: number;
   bestWinStreak: number;
+  /** Finished games played with Hint, left out of everything above. */
+  assisted: number;
 }
 
 const emptyTally = (): Tally => ({ played: 0, won: 0, lost: 0, drawn: 0 });
@@ -78,7 +82,12 @@ export function computeStats(games: readonly FinishedGame[]): CaroStats {
   >;
   let streak = 0;
   let best = 0;
+  let assisted = 0;
   for (const game of oldestFirst) {
+    if (game.assisted) {
+      assisted += 1; // recorded, but not part of the win / loss tally
+      continue;
+    }
     add(total, game.outcome);
     add(byLevel[game.level], game.outcome);
     add(byVariant[variantOf(game)], game.outcome);
@@ -92,5 +101,6 @@ export function computeStats(games: readonly FinishedGame[]): CaroStats {
     winRate: total.played === 0 ? null : total.won / total.played,
     winStreak: streak,
     bestWinStreak: best,
+    assisted,
   };
 }

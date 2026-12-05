@@ -8,6 +8,7 @@ import { LearningModule, type LearningConfig } from '@/features/learning/ui/Lear
 import { useNow } from '@/hooks/useNow';
 import { t } from '@/i18n/core';
 import { useState } from 'react';
+import { COMMAND_MODES } from '../domain/commandDrills';
 import { TOOLS_PATHS } from '../domain/content';
 import { TIPS, TIP_LABELS, tipForDate, type Tip, type TipCategory } from '../domain/tips';
 
@@ -93,6 +94,7 @@ const CONFIG: LearningConfig = {
   paths: TOOLS_PATHS,
   intro: <DailyTipCard />,
   extraRoutes: <Route path="tips" element={<TipsScreen />} />,
+  extraPractice: COMMAND_MODES,
 };
 
 /** Module root, mounted at `practice/tools/*`. */

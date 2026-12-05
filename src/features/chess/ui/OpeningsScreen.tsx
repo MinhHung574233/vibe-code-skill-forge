@@ -1,7 +1,7 @@
 import { Chess, type Square } from 'chess.js';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Navigate, useParams } from 'react-router';
+import { Navigate, useNavigate, useParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -87,6 +87,7 @@ export function OpeningDrillRoute() {
 }
 
 function OpeningDrill({ opening }: { opening: Opening }) {
+  const navigate = useNavigate();
   const line = useMemo(() => openingUci(opening), [opening]);
   const learner = opening.side;
   /** Plies of the line already on the board. */
@@ -284,6 +285,24 @@ function OpeningDrill({ opening }: { opening: Opening }) {
             </Button>
           </div>
         )}
+
+        <Card role="region" aria-labelledby="play-line-title" className="space-y-2">
+          <h2 id="play-line-title" className="type-headline">
+            {t('Play it for real')}
+          </h2>
+          <p className="type-subhead text-muted">
+            {t(
+              'Start a game from the position after this line, with the coach on, and play on against the engine.',
+            )}
+          </p>
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => navigate(`${CHESS_BASE}/play`, { state: { openingId: opening.id } })}
+          >
+            {t('Play this line against the engine from here')}
+          </Button>
+        </Card>
 
         <Card role="region" aria-labelledby="ideas-title">
           <h2 id="ideas-title" className="type-headline">

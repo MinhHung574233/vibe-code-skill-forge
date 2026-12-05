@@ -1,46 +1,15 @@
-export type WordTopic = 'code' | 'web' | 'data' | 'ops' | 'work' | 'security';
-export type PartOfSpeech = 'noun' | 'verb' | 'adjective' | 'phrase';
+import { w, TOPIC_LABELS, type PartOfSpeech, type Word, type WordTopic } from './wordCore';
+import { EXTRA_WORDS } from './words';
 
-export interface Word {
-  id: string;
-  term: string;
-  pos: PartOfSpeech;
-  topic: WordTopic;
-  /** Plain-English definition. */
-  definition: string;
-  /** A realistic sentence from software work, containing the term. */
-  example: string;
-  /** Vietnamese meaning, short. */
-  vi: string;
-}
-
-export const TOPIC_LABELS: Record<WordTopic, string> = {
-  code: 'Programming',
-  web: 'Web & APIs',
-  data: 'Data',
-  ops: 'DevOps & delivery',
-  work: 'Teamwork',
-  security: 'Security',
-};
-
-const slug = (term: string) => term.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-
-function w(
-  term: string,
-  pos: PartOfSpeech,
-  topic: WordTopic,
-  definition: string,
-  example: string,
-  vi: string,
-): Word {
-  return { id: slug(term), term, pos, topic, definition, example, vi };
-}
+export { TOPIC_LABELS };
+export type { PartOfSpeech, Word, WordTopic };
 
 /**
- * Bundled IT vocabulary for a working developer. Bundled (not downloaded) so the English module
- * works fully offline. Order is the order new words are introduced: common words first.
+ * Bundled IT and workplace vocabulary for a working developer. Bundled (not downloaded) so the
+ * English module works fully offline. Order is the order new words are introduced: the core IT
+ * words first, then the wider topics (see `words/`).
  */
-export const WORDS: readonly Word[] = [
+const CORE_WORDS: readonly Word[] = [
   // ---- Programming ----
   w(
     'algorithm',
@@ -1692,7 +1661,7 @@ export const WORDS: readonly Word[] = [
     'work',
     'Something the system must do or be.',
     'The requirement says reports load within two seconds.',
-    'yêu cầu',
+    'yêu cầu nghiệp vụ',
   ),
   w(
     'deadline',
@@ -2448,6 +2417,8 @@ export const WORDS: readonly Word[] = [
     'môi trường cô lập (sandbox)',
   ),
 ];
+
+export const WORDS: readonly Word[] = [...CORE_WORDS, ...EXTRA_WORDS];
 
 const BY_ID = new Map(WORDS.map((word) => [word.id, word]));
 

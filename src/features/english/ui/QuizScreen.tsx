@@ -4,20 +4,22 @@ import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
-import { getLanguage, t } from '@/i18n/core';
+import { t } from '@/i18n/core';
 import { cn } from '@/utils/cn';
 import { buildQuiz, type QuizQuestion } from '../domain/quiz';
 import { WORDS } from '../domain/vocabulary';
-
-/** The stored Vietnamese meaning of a term, shown after answering in Vietnamese mode. */
-function viMeaning(term: string): string | undefined {
-  return WORDS.find((w) => w.term === term)?.vi;
-}
+import { GlossLine, definitionVi, optionNote, useGlossReady } from './gloss';
 
 const QUIZ_LENGTH = 10;
 
+function wordDefinitionVi(wordId: string): string | undefined {
+  const word = WORDS.find((w) => w.id === wordId);
+  return word ? definitionVi(word) : undefined;
+}
+
 /** A 10-question recognition quiz: practice only, no XP and no change to your review schedule. */
 export function QuizScreen() {
+  useGlossReady();
   const BACK = { to: '/practice/english', label: t('English') };
   const navigate = useNavigate();
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => buildQuiz(WORDS, QUIZ_LENGTH));
@@ -99,8 +101,10 @@ export function QuizScreen() {
               >
                 <span className="min-w-0 flex-1 break-words">
                   {option}
-                  {picked !== null && getLanguage() === 'vi' && viMeaning(option) && (
-                    <span className="block type-footnote text-muted">{viMeaning(option)}</span>
+                  {picked !== null && optionNote(option) && (
+                    <span className="block type-footnote text-muted" lang="vi">
+                      {optionNote(option)?.text}
+                    </span>
                   )}
                 </span>
                 {picked !== null && isRight && (
@@ -116,6 +120,13 @@ export function QuizScreen() {
               </button>
             );
           })}
+        </div>
+        <div aria-live="polite">
+          {picked !== null && (
+            <div className="mt-3">
+              <GlossLine text={wordDefinitionVi(question.wordId)} />
+            </div>
+          )}
         </div>
       </Card>
       {picked !== null && (

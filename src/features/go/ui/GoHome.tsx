@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -13,13 +13,18 @@ import { systemClock } from '@/core/time/clock';
 import { getDb } from '@/db/boot';
 import { t } from '@/i18n/core';
 import { clearDraft, saveDraft, type GoDraft } from '../data/goDraft';
+import { loadCaptureRecord, loadCountProgress, loadLearnDone } from '../data/practiceStore';
 import type { Level } from '../domain/ai';
 import type { BoardSize } from '../domain/board';
+import { COUNT_POSITIONS } from '../domain/countPractice';
+import { LESSONS, TOTAL_STEPS, doneInLesson } from '../domain/course';
 import { defaultKomi, maxHandicap } from '../domain/handicap';
+import { captureWinsTotal, suggestNext } from '../domain/practicePlan';
 import { randomSeed } from '../domain/rng';
 import { breakdown, describeResult, type Tally } from '../domain/stats';
 import { TSUMEGO_PROBLEMS } from '../domain/tsumego';
 import { useGoContext, useGoDraft, useGoGames, usePuzzleProgress } from './hooks';
+import { TodayCard } from './TodayCard';
 import { levelLabel } from './labels';
 
 const SIZE_OPTIONS = [
@@ -45,6 +50,10 @@ export function GoHome() {
   const draft = useGoDraft();
   const games = useGoGames();
   const progress = usePuzzleProgress();
+  // what the practice modes remember (read once: they are only written on other screens)
+  const [learnDone] = useState(loadLearnDone);
+  const [captureRecord] = useState(loadCaptureRecord);
+  const [countProgress] = useState(loadCountProgress);
 
   const [size, setSize] = useState<BoardSize>(9);
   const [level, setLevel] = useState<Level>('easy');
@@ -99,7 +108,23 @@ export function GoHome() {
   ] as const;
 
   const stats = games ? breakdown(games) : null;
-  const solved = progress ? [...progress.values()].filter((p) => p.solved === 1).length : 0;
+  const solvedIds = useMemo(
+    () =>
+      new Set(
+        progress ? [...progress.values()].filter((p) => p.solved === 1).map((p) => p.puzzleId) : [],
+      ),
+    [progress],
+  );
+  const solved = solvedIds.size;
+  const learnCount = LESSONS.reduce((n, l) => n + doneInLesson(l, learnDone), 0);
+  const suggestion = progress
+    ? suggestNext({
+        learnDone,
+        capture: captureRecord,
+        countSolved: countProgress.solved.length,
+        tsumegoSolved: solvedIds,
+      })
+    : null;
 
   return (
     <Screen title={t('Go')} back={{ to: practice, label: t('Practice') }}>
@@ -132,7 +157,36 @@ export function GoHome() {
         </Card>
       )}
 
-      <Card aria-labelledby="new-heading" role="region">
+      {suggestion && <TodayCard suggestion={suggestion} base={base} />}
+
+      <Section title={t('Learn and practise')}>
+        <ListRow
+          title={t('Learn to play')}
+          subtitle={t('{done} of {total} steps done', { done: learnCount, total: TOTAL_STEPS })}
+          icon="book"
+          iconColor="var(--accent)"
+          to={`${base}/learn`}
+        />
+        <ListRow
+          title={t('Capture Go')}
+          subtitle={t('{count} games won', { count: captureWinsTotal(captureRecord) })}
+          icon="stones"
+          iconColor="var(--accent)"
+          to={`${base}/capture`}
+        />
+        <ListRow
+          title={t('Count the score')}
+          subtitle={t('{solved} of {total} solved', {
+            solved: countProgress.solved.length,
+            total: COUNT_POSITIONS.length,
+          })}
+          icon="chart"
+          iconColor="var(--accent)"
+          to={`${base}/count`}
+        />
+      </Section>
+
+      <Card className="mt-6" aria-labelledby="new-heading" role="region">
         <h2 id="new-heading" className="type-title-2">
           {t('New game')}
         </h2>

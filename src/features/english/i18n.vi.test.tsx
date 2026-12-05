@@ -32,7 +32,7 @@ describe('English module in Vietnamese', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hiện đáp án' }));
     expect(screen.getByText(first.definition)).toBeInTheDocument();
     expect(screen.getByText(first.example, { exact: false })).toBeInTheDocument();
-    expect(screen.getByText(first.vi, { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText(first.vi, { exact: false }).length).toBeGreaterThan(0);
   });
 
   it('translates topic chips on the words screen', async () => {

@@ -7,10 +7,13 @@ export function outcomeFor(winner: Color | null, human: Color): Outcome {
   return winner === human ? 'win' : 'loss';
 }
 
-/** Moves made by the human in a game that started from the initial position (White moves first). */
-export function playerMoveCount(moves: readonly string[], human: Color): number {
+/**
+ * Moves made by the human in a game that started from the initial position (White moves first).
+ * The first `book` moves are an opening line that was set up for the game, not the human's own.
+ */
+export function playerMoveCount(moves: readonly string[], human: Color, book = 0): number {
   const parity = human === 'w' ? 0 : 1;
-  return moves.filter((_, i) => i % 2 === parity).length;
+  return moves.filter((_, i) => i >= book && i % 2 === parity).length;
 }
 
 const PGN_RESULT: Record<'w' | 'b', Record<Outcome, string>> = {
@@ -35,10 +38,14 @@ export function buildPgn(
 /**
  * Undo goes back to the human's previous turn: normally the engine's reply and the human's move
  * are both taken back. Null when the human has not moved yet (a Black player keeps the engine's
- * opening move).
+ * opening move, and nobody can take back the opening line `book` moves long).
  */
-export function movesAfterUndo(moves: readonly string[], human: Color): readonly string[] | null {
-  if (playerMoveCount(moves, human) === 0) return null;
+export function movesAfterUndo(
+  moves: readonly string[],
+  human: Color,
+  book = 0,
+): readonly string[] | null {
+  if (playerMoveCount(moves, human, book) === 0) return null;
   const humansTurn = (moves.length % 2 === 0) === (human === 'w');
-  return moves.slice(0, Math.max(0, moves.length - (humansTurn ? 2 : 1)));
+  return moves.slice(0, Math.max(book, moves.length - (humansTurn ? 2 : 1)));
 }

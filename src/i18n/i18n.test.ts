@@ -8,9 +8,27 @@ import { caroHandbook } from './vi/caroHandbook';
 import { chess } from './vi/chess';
 import { common } from './vi/common';
 import { english } from './vi/english';
+import { englishGloss } from './vi/englishGloss';
+import { growthUI } from './vi/growthUI';
+import { growthSA } from './vi/growthSA';
+import { growthMgmt } from './vi/growthMgmt';
+import { growthCore } from './vi/growthCore';
+import { growthInterview } from './vi/growthInterview';
+import { growthKB } from './vi/growthKB';
+import { growthCompass } from './vi/growthCompass';
+import { englishWordsA } from './vi/englishWordsA';
+import { englishWordsB } from './vi/englishWordsB';
+import { englishWordsC } from './vi/englishWordsC';
+import { englishWordsD } from './vi/englishWordsD';
+import { englishGrammar } from './vi/englishGrammar';
+import { englishReading } from './vi/englishReading';
+import { englishUsage } from './vi/englishUsage';
+import { englishExercise } from './vi/englishExercise';
 import { go } from './vi/go';
 import { java } from './vi/java';
 import { rubik } from './vi/rubik';
+import { rubikLearn } from './vi/rubikLearn';
+import { rubikTrain } from './vi/rubikTrain';
 import { shell } from './vi/shell';
 import { tools } from './vi/tools';
 import { training } from './vi/training';
@@ -119,7 +137,25 @@ describe('Vietnamese dictionary', () => {
       shell,
       training,
       rubik,
+      rubikLearn,
+      rubikTrain,
       english,
+      englishGloss,
+      growthUI,
+      growthSA,
+      growthMgmt,
+      growthCore,
+      growthInterview,
+      growthKB,
+      growthCompass,
+      englishWordsA,
+      englishWordsB,
+      englishWordsC,
+      englishWordsD,
+      englishGrammar,
+      englishReading,
+      englishUsage,
+      englishExercise,
       java,
       tools,
       caro,

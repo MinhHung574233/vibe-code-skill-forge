@@ -18,6 +18,8 @@ const remoteBaseUrl = process.env.E2E_BASE_URL;
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: false,
+  // Against the deployed site the precache (~1.7 MB, 80 files) takes a while to download.
+  timeout: remoteBaseUrl ? 90_000 : 30_000,
   retries: 0,
   reporter: [['list']],
   use: { baseURL: remoteBaseUrl ?? 'http://localhost:4173', trace: 'retain-on-failure' },

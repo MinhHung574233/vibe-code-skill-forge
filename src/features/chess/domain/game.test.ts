@@ -25,6 +25,25 @@ describe('game helpers', () => {
     expect(movesAfterUndo(['e2e4'], 'w')).toEqual([]);
   });
 
+  it('an opening line that started the game is not the human’s own play', () => {
+    const line = ['e2e4', 'e7e5', 'g1f3', 'b8c6']; // four plies of book, White to move
+    expect(playerMoveCount(line, 'w', 4)).toBe(0);
+    expect(playerMoveCount([...line, 'f1c4', 'f8c5', 'c2c3'], 'w', 4)).toBe(2);
+    // nothing to take back until the human has moved, and never into the book
+    expect(movesAfterUndo(line, 'w', 4)).toBeNull();
+    expect(movesAfterUndo([...line, 'f1c4'], 'w', 4)).toEqual(line);
+    expect(movesAfterUndo([...line, 'f1c4', 'f8c5'], 'w', 4)).toEqual(line);
+    expect(movesAfterUndo([...line, 'f1c4', 'f8c5', 'c2c3', 'g8f6'], 'w', 4)).toEqual([
+      ...line,
+      'f1c4',
+      'f8c5',
+    ]);
+    // a Black learner after an odd-length line
+    const odd = ['e2e4', 'e7e5', 'g1f3'];
+    expect(movesAfterUndo(odd, 'b', 3)).toBeNull();
+    expect(movesAfterUndo([...odd, 'b8c6', 'f1c4'], 'b', 3)).toEqual(odd);
+  });
+
   it('writes a PGN with players and result', () => {
     const chess = replay(['f2f3', 'e7e5', 'g2g4', 'd8h4']) as Chess;
     const pgn = buildPgn(chess, { human: 'w', level: 'easy', outcome: 'loss', date: '2026.11.25' });

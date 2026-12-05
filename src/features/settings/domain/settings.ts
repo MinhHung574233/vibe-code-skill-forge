@@ -9,6 +9,8 @@ import type { Result } from '@/core/result';
 export const SETTING_DEFS = {
   streakRule: { schema: z.enum(['any_session', 'goal_met']), default: 'any_session' },
   dailyGoalMinutes: { schema: z.number().int().min(1).max(600), default: 20 },
+  /** Count time spent in a module as practice automatically (nothing to start or stop). */
+  autoPracticeTime: { schema: z.boolean(), default: true },
   onboardingDone: { schema: z.boolean(), default: false },
   installCoachDismissedAt: { schema: z.number().int().nullable(), default: null },
   lastBackupAt: { schema: z.number().int().nullable(), default: null },

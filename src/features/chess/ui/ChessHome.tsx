@@ -5,11 +5,76 @@ import { ListRow, Section } from '@/components/Section';
 import { Skeleton } from '@/components/Skeleton';
 import { StatTile } from '@/components/StatTile';
 import { t } from '@/i18n/core';
-import { OPENINGS } from '../domain/openings';
-import { PUZZLES } from '../domain/puzzles';
+import { OPENINGS, openingById } from '../domain/openings';
+import { suggestPractice, type Suggestion } from '../domain/practice';
+import { POSITIONS, positionById } from '../domain/positions';
+import { PUZZLES, THEME_LABELS } from '../domain/puzzles';
 import { BeatHardTips } from './BeatHardTips';
 import { sideName } from './labels';
+import { goalText } from './positionText';
 import { CHESS_BASE, LEVEL_LABEL, useChessSummary } from './useChess';
+
+const START_LINK =
+  'mt-3 inline-flex min-h-[50px] w-full items-center justify-center rounded-xl bg-accent px-5 type-headline text-on-accent active:scale-[0.98] active:opacity-80';
+
+/** The one thing to do next, from the learner's own progress. */
+function TodayCard({ suggestion }: { suggestion: Suggestion }) {
+  let title: string;
+  let detail: string;
+  let reason: string;
+  let to: string;
+  let state: { coach: true } | undefined;
+
+  if (suggestion.kind === 'position') {
+    const position = positionById(suggestion.positionId);
+    title = position ? t(position.title) : t('Practice positions');
+    detail = position ? goalText(position.goal, position.maxMoves) : '';
+    reason = suggestion.first
+      ? t('A good place to start: it teaches one skill and takes a few minutes.')
+      : t('The next position you have not completed yet.');
+    to = `${CHESS_BASE}/positions/${suggestion.positionId}`;
+  } else if (suggestion.kind === 'opening') {
+    const opening = openingById(suggestion.openingId);
+    title = opening ? t(opening.name) : t('Openings');
+    detail = opening
+      ? t('{eco} · you play {color} · {n} moves', {
+          eco: opening.eco,
+          color: sideName(opening.side),
+          n: opening.moves.length,
+        })
+      : '';
+    reason = t('A line you have not finished yet.');
+    to = `${CHESS_BASE}/openings/${suggestion.openingId}`;
+  } else if (suggestion.kind === 'theme') {
+    title = t('{theme} puzzles', { theme: t(THEME_LABELS[suggestion.theme]) });
+    detail = t('{solved} of {total} solved so far.', {
+      solved: suggestion.solved,
+      total: suggestion.total,
+    });
+    reason = t('Your weakest theme right now.');
+    to = `${CHESS_BASE}/puzzles?theme=${suggestion.theme}`;
+  } else {
+    title = t('Play a game with the coach');
+    detail = t('The coach checks each move and shows a better one when you slip.');
+    reason = t('Games put everything you practised to use.');
+    to = `${CHESS_BASE}/play`;
+    state = { coach: true };
+  }
+
+  return (
+    <Card className="mb-4" role="region" aria-labelledby="today-heading">
+      <h2 id="today-heading" className="type-headline">
+        {t('Today’s practice')}
+      </h2>
+      <p className="mt-1 type-body">{title}</p>
+      {detail && <p className="type-subhead text-muted">{detail}</p>}
+      <p className="type-footnote text-muted">{reason}</p>
+      <Link to={to} {...(state ? { state } : {})} className={START_LINK}>
+        {t('Start')}
+      </Link>
+    </Card>
+  );
+}
 
 export function ChessHome() {
   const summary = useChessSummary();
@@ -48,6 +113,8 @@ export function ChessHome() {
               </Link>
             </Card>
           )}
+
+          <TodayCard suggestion={suggestPractice(summary.practice)} />
 
           <div className="grid grid-cols-2 gap-3">
             <StatTile
@@ -107,6 +174,15 @@ export function ChessHome() {
           icon="chess"
           iconColor="#64748b"
           to={`${CHESS_BASE}/play`}
+        />
+        <ListRow
+          title={t('Practice positions')}
+          subtitle={t('{n} exercises: checkmates, pawn endings, winning a won game', {
+            n: POSITIONS.length,
+          })}
+          icon="check"
+          iconColor="#64748b"
+          to={`${CHESS_BASE}/positions`}
         />
         <ListRow
           title={t('Openings')}

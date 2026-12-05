@@ -16,6 +16,7 @@ import {
 } from '@/core/training/recommend';
 import { toLocalDate } from '@/core/time/localDate';
 import { tipForDate } from '@/features/tools/domain/tips';
+import { QuoteCard } from '@/features/wisdom/ui/QuoteCard';
 import { useNow } from '@/hooks/useNow';
 import { intlLocale, t } from '@/i18n/core';
 import { SkillGrid } from './SkillGrid';
@@ -197,6 +198,10 @@ export function DashboardScreen() {
         )}
       </Section>
 
+      <div className="mt-4">
+        <QuoteCard />
+      </div>
+
       <Section title={t('Developer tip of the day')}>
         <ListRow
           title={t(dailyTip.title)}
@@ -217,7 +222,7 @@ export function DashboardScreen() {
           </h2>
           <SkillGrid skills={skills} minutesBySkill={overview.minutesBySkillThisWeek} />
           <p className="mt-2 px-4 type-footnote text-muted">
-            {t('Tap a skill to start a timer for it.')}
+            {t('Tap a skill to practise it. Time in a module is counted automatically.')}
           </p>
         </section>
       ) : (

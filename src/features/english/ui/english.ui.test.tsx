@@ -29,7 +29,7 @@ describe('Review session', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Show answer' }));
     expect(screen.getByText(first.definition)).toBeInTheDocument();
-    expect(screen.getByText(first.vi, { exact: false })).toBeInTheDocument();
+    expect(screen.getAllByText(first.vi, { exact: false }).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('button', { name: /^Good/ }));
     await waitFor(async () => {

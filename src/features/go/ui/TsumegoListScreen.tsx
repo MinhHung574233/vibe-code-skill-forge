@@ -1,7 +1,11 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router';
 import { Icon } from '@/components/Icon';
+import { ProgressBar } from '@/components/ProgressBar';
 import { Screen } from '@/components/Screen';
 import { ListRow, Section } from '@/components/Section';
 import { t } from '@/i18n/core';
+import { nextUnsolvedProblem, solvedAmong } from '../domain/practicePlan';
 import { categoryLabel, objectiveText } from '../domain/tsumegoTypes';
 import { PROBLEMS_BY_DIFFICULTY, TSUMEGO_PROBLEMS } from '../domain/tsumego';
 import { useGoContext, usePuzzleProgress } from './hooks';
@@ -24,7 +28,15 @@ function levelTitle(difficulty: 1 | 2 | 3 | 4 | 5): string {
 export function TsumegoListScreen() {
   const { base } = useGoContext();
   const progress = usePuzzleProgress();
-  const solvedCount = progress ? [...progress.values()].filter((p) => p.solved === 1).length : 0;
+  const solvedIds = useMemo(
+    () =>
+      new Set(
+        progress ? [...progress.values()].filter((p) => p.solved === 1).map((p) => p.puzzleId) : [],
+      ),
+    [progress],
+  );
+  const solvedCount = solvedAmong(TSUMEGO_PROBLEMS, solvedIds);
+  const next = nextUnsolvedProblem(solvedIds);
 
   return (
     <Screen title={t('Tsumego')} back={{ to: base, label: t('Go') }}>
@@ -34,10 +46,34 @@ export function TsumegoListScreen() {
           { solved: solvedCount, total: TSUMEGO_PROBLEMS.length },
         )}
       </p>
+      <div className="mt-3">
+        <ProgressBar value={solvedCount / TSUMEGO_PROBLEMS.length} label={t('Problems solved')} />
+      </div>
+      {progress && (
+        <div className="mt-4">
+          {next ? (
+            <Link
+              to={`${base}/tsumego/${next.id}`}
+              className="inline-flex min-h-[50px] w-full items-center justify-center rounded-xl bg-accent px-5 text-center type-headline text-on-accent active:scale-[0.98] active:opacity-80"
+            >
+              {t('Next unsolved: {title}', { title: t(next.title) })}
+            </Link>
+          ) : (
+            <p className="type-headline text-success">{t('Every problem is solved. Well done!')}</p>
+          )}
+        </div>
+      )}
       {PROBLEMS_BY_DIFFICULTY.map(({ difficulty, problems }) => (
-        <Section key={difficulty} title={levelTitle(difficulty)}>
+        <Section
+          key={difficulty}
+          title={t('{title} · {solved}/{total}', {
+            title: levelTitle(difficulty),
+            solved: solvedAmong(problems, solvedIds),
+            total: problems.length,
+          })}
+        >
           {problems.map((problem) => {
-            const solved = progress?.get(problem.id)?.solved === 1;
+            const solved = solvedIds.has(problem.id);
             return (
               <ListRow
                 key={problem.id}

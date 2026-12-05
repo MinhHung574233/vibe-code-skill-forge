@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { setLanguagePreference, t } from '@/i18n/core';
 import { missingTranslations, placeholderMismatches } from '@/i18n/testing';
 import { OPENINGS } from './domain/openings';
+import { CATEGORY_LABELS, POSITIONS } from './domain/positions';
 import { PUZZLES, THEME_LABELS } from './domain/puzzles';
 import { EMPTY_SQUARE_KEY, OCCUPANT_KEYS, REASON_KEYS, reasonText } from './ui/labels';
 import { OpeningsList } from './ui/OpeningsScreen';
@@ -46,6 +47,16 @@ describe('chess Vietnamese content', () => {
     ]);
     expect(strings.length).toBeGreaterThan(100);
     expect(missingTranslations(strings)).toEqual([]);
+  });
+
+  it('translates every training position: title, summary, every step, and the category names', () => {
+    const strings = [
+      ...Object.values(CATEGORY_LABELS),
+      ...POSITIONS.flatMap((p) => [p.title, p.summary, ...p.ideas]),
+    ];
+    expect(strings.length).toBeGreaterThan(40);
+    expect(missingTranslations(strings)).toEqual([]);
+    expect(placeholderMismatches(strings)).toEqual([]);
   });
 
   it('translates every puzzle theme label', () => {

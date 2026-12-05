@@ -81,6 +81,8 @@ Chosen conservatively where "latest" has an ecosystem gap (TypeScript). No exper
 
 **D-39 Localisation without a library.** `t(englishSource, params)` in `src/i18n/core.ts` (pure, no React) with the English text as the key; per-area Vietnamese dictionaries; a `LanguageBoundary` remount on change; the dictionary is code-split and loaded before first render only for Vietnamese. Chosen over i18next because the app has two languages and no plural rules to share (Vietnamese has none), the key-is-the-text rule keeps English output identical and tests unchanged, and build-time tests enforce coverage. Reconsider if a third language with plural forms is added.
 
+**D-41 Progress kept in localStorage is part of the backup.** Course progress, practice records, best scores, test history and Career Growth progress live under `sf-*` keys in localStorage. The backup file now carries them in a separate `local` section with its own SHA-256 (the table checksum is unchanged, so older apps still read newer files); import replaces them like the database. Device-only keys (`sf-theme`, `sf-lang`, `sf-data-marker`) are excluded. A cloud database (Cloudflare D1 has a free tier) was considered and not built: it needs sign-in, a Worker API and the owner's Cloudflare account, and the data would leave the device.
+
 **D-40 Accessibility is audited by machine and by hand.** axe-core (WCAG 2.1 A/AA) runs over every screen in both themes and both languages in the e2e suite; what axe cannot judge (VoiceOver order, gestures, board play by touch) stays on the real-device checklist.
 
 **D-5 Content bundled into lazy chunks, precached.** "Content download" = the install precache; no runtime fetch of content. Validated by Zod in tests. Budget: precache ≤ 15 MB, initial JS ≤ 250 kB gzip.

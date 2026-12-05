@@ -1,11 +1,11 @@
 import type { IconName } from '@/components/Icon';
 
 /**
- * The seven training modules (PRD §5). Shared screens (Practice hub, later Dashboard
+ * The eight training modules (PRD §5). Shared screens (Practice hub, later Dashboard
  * recommendations and Progress) iterate this list instead of hard-coding module names.
  * A module only becomes `available` in the milestone that actually builds it.
  */
-export type ModuleId = 'rubik' | 'english' | 'java' | 'tools' | 'caro' | 'chess' | 'go';
+export type ModuleId = 'rubik' | 'english' | 'java' | 'tools' | 'caro' | 'chess' | 'go' | 'growth';
 
 export interface ModuleDef {
   id: ModuleId;
@@ -92,5 +92,15 @@ export const MODULES: readonly ModuleDef[] = [
     status: 'available',
     route: '/practice/go',
     milestone: 'M3.7',
+  },
+  {
+    id: 'growth',
+    title: 'Career Growth',
+    subtitle: 'Solution architecture, leadership, core skills',
+    icon: 'target',
+    color: '#eab308',
+    status: 'available',
+    route: '/practice/growth',
+    milestone: 'M3.8',
   },
 ];

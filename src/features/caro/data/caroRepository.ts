@@ -29,6 +29,7 @@ const DraftSchema = z.object({
   startedAt: z.number().int().positive(),
   moves: z.array(z.number().int().min(0)).max(MAX_MOVES),
   undos: z.number().int().min(0),
+  assisted: z.boolean().optional(),
 });
 
 /** The saved game, or null when there is none or it is corrupt (it then simply cannot be resumed). */
@@ -67,6 +68,8 @@ export interface FinishedGameInput {
   /** Who moved first, from the person's point of view. */
   firstMover: 'player' | 'computer';
   undos: number;
+  /** true when the Hint button was used (stored only then). */
+  assisted?: boolean;
   startedAt: number;
   endedAt: number;
 }
@@ -85,6 +88,7 @@ export async function saveFinishedGame(db: SkillForgeDB, game: FinishedGameInput
       moves: game.moves,
       firstMover: game.firstMover,
       undos: game.undos,
+      ...(game.assisted ? { assisted: true } : {}),
     },
     startedAt: game.startedAt,
     endedAt: game.endedAt,
@@ -98,6 +102,7 @@ const DetailsSchema = z.object({
   moves: z.number().int().min(0),
   rule: z.string().optional(),
   obstacles: z.number().int().min(0).optional(),
+  assisted: z.boolean().optional(),
 });
 
 /** Every stored Caro game, newest first. Rows that do not look like ours are skipped, not fatal. */
@@ -116,6 +121,7 @@ export async function loadFinishedGames(db: SkillForgeDB): Promise<FinishedGame[
       moves: details.data.moves,
       rule: isCaroRule(details.data.rule) ? details.data.rule : 'freestyle',
       obstacles: details.data.obstacles ?? 0,
+      ...(details.data.assisted ? { assisted: true } : {}),
     });
   }
   return games.sort((a, b) => b.endedAt - a.endedAt);

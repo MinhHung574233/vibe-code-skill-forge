@@ -6,8 +6,10 @@ import {
   backupFileName,
   buildBackup,
   canonicalJson,
+  collectLocalProgress,
   importBackup,
   parseBackup,
+  restoreLocalProgress,
   serializeBackup,
   sha256Hex,
   summarize,
@@ -346,5 +348,89 @@ describe('format guards', () => {
   it('names the file by local date', () => {
     const noon = new Date(2026, 10, 22, 12).getTime();
     expect(backupFileName(noon)).toBe('skillforge-backup-2026-11-22.json');
+  });
+});
+
+describe('progress kept in localStorage', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('collects progress entries but not device-only ones', () => {
+    localStorage.setItem('sf-rubik-course', '{"done":["a"]}');
+    localStorage.setItem('sf-english-practice', '{"cloze":{}}');
+    localStorage.setItem('sf-theme', 'dark');
+    localStorage.setItem('sf-lang', 'vi');
+    localStorage.setItem('sf-data-marker', '{}');
+    localStorage.setItem('unrelated', 'x');
+    expect(collectLocalProgress()).toEqual({
+      'sf-rubik-course': '{"done":["a"]}',
+      'sf-english-practice': '{"cloze":{}}',
+    });
+  });
+
+  it('puts the entries in the backup, signed separately from the tables', async () => {
+    const db = await bootWithData();
+    localStorage.setItem('sf-go-learn', '["liberties"]');
+    const file = await buildBackup(db);
+    expect(file.local?.entries).toEqual({ 'sf-go-learn': '["liberties"]' });
+    expect(file.local?.checksum).toMatch(/^[0-9a-f]{64}$/);
+    const parsed = await parseBackup(serializeBackup(file), [V1]);
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('leaves the field out when there is nothing to keep, and old backups still load', async () => {
+    const db = await bootWithData();
+    const file = await buildBackup(db);
+    expect(file.local).toBeUndefined();
+    expect((await parseBackup(serializeBackup(await signed({ skills: [] })), [V1])).ok).toBe(true);
+  });
+
+  it('rejects a backup whose progress entries were changed or are not progress keys', async () => {
+    const db = await bootWithData();
+    localStorage.setItem('sf-go-learn', '["liberties"]');
+    const file = await buildBackup(db);
+    const edited = { ...file, local: { ...file.local!, entries: { 'sf-go-learn': '[]' } } };
+    expect((await parseBackup(serializeBackup(edited), [V1])).ok).toBe(false);
+    const entries = { 'other-key': 'x' };
+    const foreign = {
+      ...file,
+      local: { entries, checksum: await sha256Hex(canonicalJson(entries)) },
+    };
+    expect((await parseBackup(serializeBackup(foreign), [V1])).ok).toBe(false);
+  });
+
+  it('restores the entries on import and removes progress that was not in the backup', async () => {
+    const db = await bootWithData();
+    localStorage.setItem('sf-rubik-course', '{"done":["a"]}');
+    const file = await buildBackup(db);
+
+    localStorage.setItem('sf-rubik-course', '{"done":[]}');
+    localStorage.setItem('sf-caro-tactics', '["new"]');
+    localStorage.setItem('sf-theme', 'dark');
+
+    const result = await importBackup(file, { ...config(), versions: [V1] });
+    expect(result.ok).toBe(true);
+    expect(localStorage.getItem('sf-rubik-course')).toBe('{"done":["a"]}');
+    expect(localStorage.getItem('sf-caro-tactics')).toBeNull();
+    expect(localStorage.getItem('sf-theme')).toBe('dark'); // device setting, untouched
+  });
+
+  it('does not fail when localStorage is blocked', () => {
+    const blocked = {
+      length: 1,
+      key: () => {
+        throw new Error('blocked');
+      },
+      getItem: () => null,
+      setItem: () => undefined,
+      removeItem: () => undefined,
+    };
+    expect(collectLocalProgress(blocked)).toEqual({});
+    expect(() => restoreLocalProgress({ 'sf-x': '1' }, blocked)).not.toThrow();
+    expect(() => restoreLocalProgress({ 'sf-x': '1' }, null)).not.toThrow();
   });
 });

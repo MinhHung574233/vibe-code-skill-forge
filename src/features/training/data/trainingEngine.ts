@@ -10,6 +10,7 @@ import {
   isActivityType,
   type ActivityType,
 } from '@/core/training/config';
+import { isAutoSessionId } from '@/core/training/activeTime';
 import { levelForXp } from '@/core/training/levels';
 import { computeStreak, qualifyingDates, type StreakState } from '@/core/training/streak';
 import { toAppError } from '@/db/errors';
@@ -54,7 +55,18 @@ async function rewardFor(
   activityType: ActivityType,
   source: 'timer' | 'manual',
   durationSec: number,
+  sessionId: string,
 ): Promise<Reward> {
+  // Time counted automatically (nobody pressed Start) earns no XP: leaving an app open or tapping
+  // now and then must not be a way to farm it. Finished games, lessons and reviews still do.
+  if (isAutoSessionId(sessionId)) {
+    return {
+      xp: 0,
+      withheld: t(
+        'Time counted automatically earns no XP. Finished games, lessons and reviews do.',
+      ),
+    };
+  }
   const override = await db.xpRules.get(activityType);
   const enabled = override ? override.enabled === 1 : true;
   const xp = override ? override.xp : DEFAULT_XP_RULES[activityType];
@@ -187,7 +199,7 @@ export class DexieTrainingEngine implements TrainingEngine, SessionManager {
       localDate,
     });
 
-    const reward = await rewardFor(db, activityType, s.source, durationSec);
+    const reward = await rewardFor(db, activityType, s.source, durationSec, s.id);
     if (reward.xp > 0) {
       await db.xpLedger.add({
         id: newId(now),

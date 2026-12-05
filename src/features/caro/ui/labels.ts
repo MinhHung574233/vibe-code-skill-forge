@@ -9,6 +9,7 @@ import { matchPreset, type PresetId } from '../domain/variant';
 export const CARO_HOME = '/practice/caro';
 export const CARO_PLAY = `${CARO_HOME}/play`;
 export const CARO_HANDBOOK = `${CARO_HOME}/handbook`;
+export const CARO_TACTICS = `${CARO_HOME}/tactics`;
 
 /** Column letter from the left: A, B, C ... (A to S on 19 x 19), as printed on the board. */
 export const columnLetter = (col: number): string => String.fromCharCode(65 + col);

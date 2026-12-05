@@ -1,5 +1,6 @@
 import { Chess, type Square } from 'chess.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Badge } from '@/components/Badge';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
@@ -17,6 +18,7 @@ import {
   recordPuzzleOutcome,
   type PuzzleRecordResult,
 } from '../data/chessRepository';
+import { isPuzzleTheme, puzzlesWithTheme, themeStats, weakestTheme } from '../domain/practice';
 import type { RatingState } from '../domain/rating';
 import {
   applyReply,
@@ -28,7 +30,7 @@ import {
   tryMove,
   type PuzzleRun,
 } from '../domain/puzzleRun';
-import { PUZZLES, THEME_LABELS } from '../domain/puzzles';
+import { PUZZLES, THEME_LABELS, type PuzzleTheme } from '../domain/puzzles';
 import {
   checkedKingSquare,
   legalTargets,
@@ -62,6 +64,15 @@ export function PuzzlesScreen() {
   const [outcome, setOutcome] = useState<CompletionOutcome | null>(null);
   /** The solved run whose result could not be saved; the retry button records it again. */
   const [unsaved, setUnsaved] = useState<PuzzleRun | null>(null);
+  /** Only puzzles with this theme are offered (null = all of them). Set from the link or the chips. */
+  const [searchParams] = useSearchParams();
+  const [theme, setTheme] = useState<PuzzleTheme | null>(() => {
+    const asked = searchParams.get('theme');
+    return isPuzzleTheme(asked) ? asked : null;
+  });
+  /** Solved and tried-but-unsolved puzzle ids, for the per-theme counts. */
+  const [solvedIds, setSolvedIds] = useState<ReadonlySet<string>>(new Set());
+  const [triedIds, setTriedIds] = useState<ReadonlySet<string>>(new Set());
 
   const solvedRef = useRef<Set<string>>(new Set());
   const startedAt = useRef(0);
@@ -99,9 +110,11 @@ export function PuzzlesScreen() {
           [...progress.values()].filter((p) => p.solved === 1).map((p) => p.puzzleId),
         );
         solvedRef.current = solved;
+        setSolvedIds(new Set(solved));
+        setTriedIds(new Set(progress.keys()));
         setReady(true);
         setRating(ratings.puzzle);
-        const pick = pickPuzzle(PUZZLES, solved, ratings.puzzle.value);
+        const pick = pickPuzzle(puzzlesWithTheme(PUZZLES, theme), solved, ratings.puzzle.value);
         if (pick) begin(startRun(pick.puzzle), pick.practice);
       },
       () => {
@@ -111,6 +124,8 @@ export function PuzzlesScreen() {
     return () => {
       cancelled = true;
     };
+    // the theme chosen at load time is the one in the link; later changes start puzzles themselves
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [begin]);
 
   const fen = run?.fen ?? null;
@@ -139,6 +154,7 @@ export function PuzzlesScreen() {
     (r: PuzzleRun) => {
       if (failureStored.current) return;
       failureStored.current = true;
+      setTriedIds((ids) => new Set(ids).add(r.puzzle.id));
       void store(r, false);
     },
     [store],
@@ -148,6 +164,7 @@ export function PuzzlesScreen() {
     async (solvedRun: PuzzleRun) => {
       setUnsaved(null);
       solvedRef.current.add(solvedRun.puzzle.id);
+      setSolvedIds((ids) => new Set(ids).add(solvedRun.puzzle.id));
       const clean = isCleanSolve(solvedRun);
       setMessage({
         tone: 'good',
@@ -238,11 +255,33 @@ export function PuzzlesScreen() {
 
   const onNext = () => {
     if (!run) return;
-    const pick = pickPuzzle(PUZZLES, solvedRef.current, rating?.value ?? 1000, {
-      exclude: run.puzzle.id,
-    });
+    const pick = pickPuzzle(
+      puzzlesWithTheme(PUZZLES, theme),
+      solvedRef.current,
+      rating?.value ?? 1000,
+      {
+        exclude: run.puzzle.id,
+      },
+    );
     if (pick) begin(startRun(pick.puzzle), pick.practice);
   };
+
+  /** Chooses a theme (or all themes) and starts a puzzle of it straight away. */
+  const chooseTheme = (next: PuzzleTheme | null) => {
+    setTheme(next);
+    const pick = pickPuzzle(
+      puzzlesWithTheme(PUZZLES, next),
+      solvedRef.current,
+      rating?.value ?? 1000,
+      {
+        ...(run && next === null ? { exclude: run.puzzle.id } : {}),
+      },
+    );
+    if (pick) begin(startRun(pick.puzzle), pick.practice);
+  };
+
+  const stats = themeStats(PUZZLES, solvedIds, triedIds);
+  const weakest = weakestTheme(stats);
 
   const finished = run?.status === 'solved' || run?.status === 'revealed';
   const lastPlayed = run && run.played.length > 0 ? run.played[run.played.length - 1] : undefined;
@@ -378,6 +417,50 @@ export function PuzzlesScreen() {
           <p className="type-footnote text-muted">
             {t('Hints and a shown solution count against the first attempt at a puzzle.')}
           </p>
+
+          <Card role="region" aria-labelledby="themes-title" className="space-y-3">
+            <h2 id="themes-title" className="type-headline">
+              {t('Themes')}
+            </h2>
+            <p className="type-subhead text-muted" aria-live="polite">
+              {theme
+                ? t('Showing {theme} puzzles only.', { theme: t(THEME_LABELS[theme]) })
+                : weakest
+                  ? t('Weakest theme: {theme} ({solved} of {total} solved).', {
+                      theme: t(THEME_LABELS[weakest.theme]),
+                      solved: weakest.solved,
+                      total: weakest.total,
+                    })
+                  : t('You have solved every puzzle. Pick a theme to practise again.')}
+            </p>
+            {weakest && theme !== weakest.theme && (
+              <Button variant="secondary" fullWidth onClick={() => chooseTheme(weakest.theme)}>
+                {t('Practise {theme}', { theme: t(THEME_LABELS[weakest.theme]) })}
+              </Button>
+            )}
+            <div
+              className="flex flex-wrap gap-x-2 gap-y-3"
+              role="group"
+              aria-label={t('Puzzle themes')}
+            >
+              <Chip selected={theme === null} onClick={() => chooseTheme(null)}>
+                {t('All themes')}
+              </Chip>
+              {stats.map((s) => (
+                <Chip
+                  key={s.theme}
+                  selected={theme === s.theme}
+                  onClick={() => chooseTheme(s.theme)}
+                >
+                  {t('{theme} · {solved}/{total}', {
+                    theme: t(THEME_LABELS[s.theme]),
+                    solved: s.solved,
+                    total: s.total,
+                  })}
+                </Chip>
+              ))}
+            </div>
+          </Card>
         </div>
       )}
 

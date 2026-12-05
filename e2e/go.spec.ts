@@ -89,7 +89,10 @@ test.describe('Go', () => {
   test('solves a tsumego problem and gets the tick', async ({ page }) => {
     await openGo(page);
     await page.getByRole('link', { name: /Life-and-death problems/ }).click();
-    await page.getByRole('link', { name: /Straight three: kill/ }).click();
+    await page
+      .getByRole('link', { name: /Straight three: kill/ })
+      .first()
+      .click();
 
     await page.getByRole('button', { name: 'column 3, row 1, empty' }).click(); // the end: wrong
     await expect(page.getByText('Not this move')).toBeVisible();

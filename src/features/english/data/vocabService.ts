@@ -53,6 +53,26 @@ export class VocabService {
     });
   }
 
+  /**
+   * Puts a word you have never studied into the review queue as a new learning card, due now.
+   * A word already in your schedule is left exactly as it is: practice never moves a due date.
+   * Returns true when a card was created.
+   */
+  async addToReview(wordId: string): Promise<boolean> {
+    const now = this.clock.now();
+    return this.db.transaction('rw', this.db.vocabProgress, async () => {
+      if (await this.db.vocabProgress.get(wordId)) return false;
+      await this.db.vocabProgress.put({
+        wordId,
+        ...NEW_CARD,
+        dueAt: now,
+        lastReviewedAt: now,
+        createdAt: now,
+      });
+      return true;
+    });
+  }
+
   /** Records the finished review session for XP, streak and analytics (idempotent by id). */
   async finishSession(
     sessionId: string,

@@ -157,13 +157,13 @@ describe('update, archive and remove', () => {
 });
 
 describe('addSuggested', () => {
-  it('adds the seven module skills once, and is idempotent', async () => {
+  it('adds the eight module skills once, and is idempotent', async () => {
     const first = await repo.addSuggested();
     expect(first.ok && first.value).toHaveLength(SUGGESTED_SKILLS.length);
     const again = await repo.addSuggested();
     expect(again.ok && again.value).toHaveLength(0);
     expect((await repo.list()).map((s) => s.moduleId).sort()).toEqual(
-      ['caro', 'chess', 'english', 'go', 'java', 'rubik', 'tools'].sort(),
+      ['caro', 'chess', 'english', 'go', 'growth', 'java', 'rubik', 'tools'].sort(),
     );
   });
 

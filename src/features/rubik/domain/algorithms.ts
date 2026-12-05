@@ -1,4 +1,11 @@
-import { applyAlgorithm, faceColors, invertAlgorithm, solvedCube, type Face } from './cube';
+import {
+  applyAlgorithm,
+  faceColors,
+  invertAlgorithm,
+  solvedCube,
+  type Cube,
+  type Face,
+} from './cube';
 
 export type AlgorithmSet = 'oll' | 'pll';
 
@@ -31,7 +38,8 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'oll',
     name: 'L shape (two edges, adjacent)',
     moves: "f R U R' U' f'",
-    recognise: 'Two yellow edges form an L. Hold the L at the back-left.',
+    recognise:
+      'Two yellow edges form an L. Turn the top until they are at the front and on the right.',
   },
   {
     id: 'oll-dot',
@@ -46,21 +54,24 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'oll',
     name: 'Sune',
     moves: "R U R' U R U2 R'",
-    recognise: 'One corner twisted up; a yellow sticker faces the front on the lower left.',
+    recognise:
+      'One yellow corner on top, at the front-left. A yellow sticker faces the front on the front-right corner.',
   },
   {
     id: 'oll-antisune',
     set: 'oll',
     name: 'Anti-Sune',
     moves: "R U2 R' U' R U' R'",
-    recognise: 'The mirror of Sune: one corner up, a yellow sticker faces the front on the right.',
+    recognise:
+      'One yellow corner on top, at the back-right. A yellow sticker faces the front on the front-left corner.',
   },
   {
     id: 'oll-h',
     set: 'oll',
     name: 'H (all four corners twisted)',
     moves: "R U R' U R U' R' U R U2 R'",
-    recognise: 'No yellow on top corners; yellow stickers face the front and back as pairs.',
+    recognise:
+      'No yellow on top corners; one pair of yellow stickers faces left and one pair faces right.',
   },
   {
     id: 'oll-pi',
@@ -68,14 +79,15 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     name: 'Pi',
     moves: "R U2 R2 U' R2 U' R2 U2 R",
     recognise:
-      'No yellow on top corners; yellow on the left and right sides forms a pair, plus a single.',
+      'No yellow on top corners; a pair of yellow stickers faces left, and single yellow stickers face the back and the front on the right.',
   },
   {
     id: 'oll-u',
     set: 'oll',
     name: 'U (headlights)',
     moves: "R2 D R' U2 R D' R' U2 R'",
-    recognise: 'Two yellow headlights on the front, no yellow on the back corners.',
+    recognise:
+      'Two yellow corners on top at the back, and a pair of yellow headlights facing the front.',
   },
   {
     id: 'oll-t',
@@ -89,7 +101,7 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'oll',
     name: 'L',
     moves: "F R' F' r U R U' r'",
-    recognise: 'Two yellow corners diagonal, a yellow sticker facing the front at the lower right.',
+    recognise: 'Two yellow corners diagonal, a yellow sticker facing the front at the lower left.',
   },
   // ---- PLL: edges only ----
   {
@@ -126,14 +138,14 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'pll',
     name: 'Aa perm',
     moves: "x R' U R' D2 R U' R' D2 R2 x'",
-    recognise: 'Edges fit the sides; three corners cycle. Headlights on the left side.',
+    recognise: 'Edges fit the sides; three corners cycle. Headlights on the back.',
   },
   {
     id: 'pll-ab',
     set: 'pll',
     name: 'Ab perm',
     moves: "x R2 D2 R U R' D2 R U' R x'",
-    recognise: 'Edges fit the sides; three corners cycle the other way. Headlights on the left.',
+    recognise: 'Edges fit the sides; three corners cycle the other way. Headlights on the right.',
   },
   {
     id: 'pll-e',
@@ -162,14 +174,14 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'pll',
     name: 'Jb perm',
     moves: "R U R' F' R U R' U' R' F R2 U' R'",
-    recognise: 'Headlights on the back; swap the corners next to them.',
+    recognise: 'Headlights on the left; swap the corners next to them.',
   },
   {
     id: 'pll-f',
     set: 'pll',
     name: 'F perm',
     moves: "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R",
-    recognise: 'Headlights on the right, and the colour on the left matches in the front.',
+    recognise: 'Headlights on the left; two corners and two edges are swapped.',
   },
   {
     id: 'pll-y',
@@ -190,7 +202,7 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'pll',
     name: 'Rb perm',
     moves: "R' U2 R U2 R' F R U R' U' R' F' R2",
-    recognise: 'Headlights on the right; a block on the left.',
+    recognise: 'Headlights on the front; two corners and two edges are swapped.',
   },
   {
     id: 'pll-v',
@@ -219,28 +231,32 @@ export const ALGORITHMS: readonly AlgorithmDef[] = [
     set: 'pll',
     name: 'Ga perm',
     moves: "R2 U R' U R' U' R U' R2 U' D R' U R D'",
-    recognise: 'No headlights, a solved corner pair and a 3-colour bar on the left.',
+    recognise:
+      'Headlights on the left, with the other pieces mixed up. Compare the picture to tell the four G perms apart.',
   },
   {
     id: 'pll-gb',
     set: 'pll',
     name: 'Gb perm',
     moves: "R' U' R U D' R2 U R' U R U' R U' R2 D",
-    recognise: 'No headlights, a solved corner pair and a 3-colour bar on the front.',
+    recognise:
+      'Headlights on the left, with the other pieces mixed up. Compare the picture to tell the four G perms apart.',
   },
   {
     id: 'pll-gc',
     set: 'pll',
     name: 'Gc perm',
     moves: "R2 U' R U' R U R' U R2 D' U R U' R' D",
-    recognise: 'No headlights, a solved corner pair and a 3-colour bar on the back.',
+    recognise:
+      'Headlights on the left, with the other pieces mixed up. Compare the picture to tell the four G perms apart.',
   },
   {
     id: 'pll-gd',
     set: 'pll',
     name: 'Gd perm',
     moves: "R U R' U' D R2 U' R U' R' U R' U R2 D'",
-    recognise: 'No headlights, a solved corner pair and a 3-colour bar on the right.',
+    recognise:
+      'Headlights on the left, with the other pieces mixed up. Compare the picture to tell the four G perms apart.',
   },
 ];
 
@@ -261,18 +277,72 @@ export interface CaseDiagram {
   left: Face[];
 }
 
-/**
- * The case this algorithm solves, drawn by simulation: start solved, undo the algorithm, and
- * read the last layer. Applying the algorithm to that picture restores the solved cube.
- */
-export function caseDiagram(moves: string): CaseDiagram {
-  const cube = applyAlgorithm(solvedCube(), invertAlgorithm(moves));
+/** The last-layer picture of any cube state: the top face plus the top row of each side. */
+export function diagramOfCube(cube: Cube): CaseDiagram {
   const topRow = (face: Face) => faceColors(cube, face).slice(0, 3);
   return {
     top: faceColors(cube, 'U'),
     back: topRow('B').reverse(),
     right: topRow('R').reverse(),
     front: topRow('F'),
-    left: topRow('L').reverse(),
+    // The left face is read back-to-front already, which is top-down in the picture.
+    left: topRow('L'),
   };
 }
+
+/**
+ * The case this algorithm solves, drawn by simulation: start solved, undo the algorithm, and
+ * read the last layer. Applying the algorithm to that picture restores the solved cube.
+ */
+export function caseDiagram(moves: string): CaseDiagram {
+  return diagramOfCube(applyAlgorithm(solvedCube(), invertAlgorithm(moves)));
+}
+
+/** The ten 2-look OLL algorithms: edges first (3), then corners (7). */
+export const TWO_LOOK_OLL_IDS: readonly string[] = [
+  'oll-line',
+  'oll-l-shape',
+  'oll-dot',
+  'oll-sune',
+  'oll-antisune',
+  'oll-h',
+  'oll-pi',
+  'oll-u',
+  'oll-t',
+  'oll-l',
+];
+
+/** The PLL algorithms a 2-look PLL needs: corners first (3), then edges (4). */
+export const TWO_LOOK_PLL_IDS: readonly string[] = [
+  'pll-aa',
+  'pll-ab',
+  'pll-e',
+  'pll-ua',
+  'pll-ub',
+  'pll-h',
+  'pll-z',
+];
+
+/**
+ * A common order for learning the library: the 2-look sets first (they give a complete last
+ * layer with few algorithms), then the rest of PLL, which many cubers find the most useful next
+ * step. It is a sensible order, not the only one.
+ */
+export const LEARNING_ORDER: readonly string[] = [
+  ...TWO_LOOK_OLL_IDS,
+  ...TWO_LOOK_PLL_IDS,
+  'pll-t',
+  'pll-ja',
+  'pll-jb',
+  'pll-y',
+  'pll-f',
+  'pll-ra',
+  'pll-rb',
+  'pll-v',
+  'pll-na',
+  'pll-nb',
+  'pll-ga',
+  'pll-gb',
+  'pll-gc',
+  'pll-gd',
+];
